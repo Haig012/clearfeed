@@ -312,7 +312,7 @@ function openCardSheet(id) {
     <button class="srow" data-a="mute7">${I.bellOff(22)}${esc(L().mute7(tName(i.topic)))}</button>
     <button class="srow" data-a="muteSrc">${I.ban()}<span dir="auto">${esc(L().muteSrc(i.source))}</span></button>
     <button class="srow" data-a="block">${I.block()}${esc(L().block)}</button>
-    <div id="blockBox" hidden style="display:flex;gap:8px;margin:4px 0 8px"><div class="field" style="flex:1;margin:0"><input id="blockIn" dir="auto"></div><div class="pbtns" style="margin:0"><button class="pri" data-a="blockGo" style="padding:0 20px">${esc(L().add)}</button></div></div>
+    <div id="blockBox" style="display:none;gap:8px;margin:4px 0 8px"><div class="field" style="flex:1;margin:0"><input id="blockIn" dir="auto"></div><div class="pbtns" style="margin:0"><button class="pri" data-a="blockGo" style="padding:0 20px">${esc(L().add)}</button></div></div>
     <div class="pbtns"><button data-a="save">${esc(sv2 ? L().unsave : L().save)}</button><button data-a="share">${esc(L().share)}</button><button data-a="hide">${esc(L().hide)}</button></div>`);
   $("#sheet").dataset.id = id;
 }
@@ -326,7 +326,7 @@ $("#sheet").addEventListener("click", async (e) => {
   }
   const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
   if (a === "why") { const w = $("#whyText"); w.hidden = !w.hidden; return; }
-  if (a === "block") { const b = $("#blockBox"); b.hidden = false; b.style.display = "flex"; $("#blockIn").focus(); return; }
+  if (a === "block") { const b = $("#blockBox"); b.style.display = "flex"; $("#blockIn").focus(); return; }
   if (a === "blockGo") { const k = $("#blockIn").value.trim(); if (k) { S.neg.push(k); save("neg", S.neg); pushPrefs(); toast(`${L().blocked}: ${k}`); } }
   if (a === "mute7") { S.muteTopic[i.topic] = Date.now() + 7 * 864e5; save("muteTopic", S.muteTopic); toast(L().mutedToast); }
   if (a === "muteSrc") { S.muteSrc[i.source] = 1; save("muteSrc", S.muteSrc); toast(L().mutedToast.replace(/ ?(ל־)?7.*|for 7 days/, "")); }
