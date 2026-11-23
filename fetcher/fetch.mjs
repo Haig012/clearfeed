@@ -75,7 +75,7 @@ async function readShorts(s) {
   const out = [];
   for (const e of entries) {
     const vid = e["yt:videoId"]; if (!vid || !(await isShort(vid))) continue;
-    out.push({ videoId: vid, title: strip(e.title), summary: strip(e["media:group"]?.["media:description"]).slice(0, 200), thumb: `https://i.ytimg.com/vi/${vid}/hq720.jpg`, ts: new Date(e.published).getTime(), source: s.name, lang: s.lang, topic: s.topic, url: `https://www.youtube.com/shorts/${vid}` });
+    out.push({ cid, videoId: vid, title: strip(e.title), summary: strip(e["media:group"]?.["media:description"]).slice(0, 200), thumb: `https://i.ytimg.com/vi/${vid}/hq720.jpg`, ts: new Date(e.published).getTime(), source: s.name, lang: s.lang, topic: s.topic, url: `https://www.youtube.com/shorts/${vid}` });
   }
   return out;
 }
@@ -144,6 +144,11 @@ async function main() {
     } catch (e) { log("FAIL shorts", s.name, e.message); }
   }
   if (sn) await sb.commit();
+  // drop stories from channels not in the configured list (e.g. mis-resolved handles)
+  const okCids = new Set(SRC.youtube.map((y) => y.channelId).filter(Boolean));
+  const allS = await db.collection("stories").get();
+  const bad = allS.docs.filter((d) => !okCids.has(d.data().cid));
+  if (bad.length) { const db2 = db.batch(); bad.slice(0, 400).forEach((d) => db2.delete(d.ref)); await db2.commit(); log("removed stray stories", bad.length); }
 
   // cleanup > 7 days
   const old = await db.collection("items").where("ts", "<", Date.now() - 7 * 86400e3).limit(200).get();

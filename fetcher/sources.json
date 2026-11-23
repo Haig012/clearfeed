@@ -114,43 +114,50 @@
    "name": "BBC News",
    "handle": "BBCNews",
    "lang": "en",
-   "topic": "world"
+   "topic": "world",
+   "channelId": "UC16niRr50-MSBwiO3YDb3RA"
   },
   {
    "name": "Al Jazeera English",
    "handle": "AlJazeeraEnglish",
    "lang": "en",
-   "topic": "world"
+   "topic": "world",
+   "channelId": "UCNye-wNBqNL5ZzHSJj3l8Bg"
   },
   {
    "name": "i24NEWS English",
    "handle": "i24NEWS_EN",
    "lang": "en",
-   "topic": "israel"
+   "topic": "israel",
+   "channelId": "UCvHDpsWKADrDia0c99X37vg"
   },
   {
    "name": "Sky News",
    "handle": "SkyNews",
    "lang": "en",
-   "topic": "world"
+   "topic": "world",
+   "channelId": "UCoMdktPbSTixAyNGwb-UYkQ"
   },
   {
    "name": "DW News",
    "handle": "DWNews",
    "lang": "en",
-   "topic": "world"
+   "topic": "world",
+   "channelId": "UCknLrEdhRCp1aegoMqRaCZg"
   },
   {
    "name": "CNBC",
    "handle": "CNBC",
    "lang": "en",
-   "topic": "markets"
+   "topic": "markets",
+   "channelId": "UCvJJ_dzjViJCoLf5uKUTwoA"
   },
   {
    "name": "כאן חדשות",
    "handle": "KAN11NEWS",
    "lang": "he",
-   "topic": "israel"
+   "topic": "israel",
+   "channelId": "UC_HwfTAcjBESKZRJq6BTCpg"
   },
   {
    "name": "N12",
@@ -170,7 +177,8 @@
    "name": "ynet",
    "handle": "ynetofficial",
    "lang": "he",
-   "topic": "israel"
+   "topic": "israel",
+   "channelId": "UCpSSzrovhI4fA2PQNItecUA"
   }
  ],
  "breakingWords": [

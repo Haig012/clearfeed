@@ -93,12 +93,19 @@ function render() {
   }
   root.innerHTML = html;
 }
-function renderStories() {
-  const el = $("#stories"); const s = stories.filter((x) => !S.muteSrc[x.source] && !S.neg.some((k) => k && x.title.toLowerCase().includes(k.toLowerCase())));
-  el.style.display = s.length && view === "home" ? "flex" : "none";
-  el.innerHTML = s.map((x, n) => `<div class="st ${S.seen[x.id] ? "seen" : ""}" data-n="${n}"><div class="ring"><img src="${esc(x.thumb)}" alt="" referrerpolicy="no-referrer"></div><span>${esc(x.source)}</span></div>`).join("");
+function storyList() {
+  const s = stories.filter((x) => !S.muteSrc[x.source] && !S.neg.some((k) => k && x.title.toLowerCase().includes(k.toLowerCase())));
+  const groups = new Map(); for (const x of s) { if (!groups.has(x.source)) groups.set(x.source, []); groups.get(x.source).push(x); }
+  // unseen groups first, newest first inside each group
+  const g = [...groups.values()].map((a) => a.sort((p, q) => q.ts - p.ts)).sort((a, b) => (a.every((x) => S.seen[x.id]) - b.every((x) => S.seen[x.id])) || b[0].ts - a[0].ts);
+  return g;
 }
-
+function renderStories() {
+  const el = $("#stories"); const g = storyList(); let n = 0;
+  el.style.display = g.length && view === "home" ? "flex" : "none";
+  el.innerHTML = g.map((a) => { const first = a.findIndex((x) => !S.seen[x.id]); const start = n + Math.max(0, first); n += a.length; const allSeen = first < 0;
+    return `<div class="st ${allSeen ? "seen" : ""}" data-n="${start}"><div class="ring"><img src="${esc(a[0].thumb)}" alt="" referrerpolicy="no-referrer"></div><span dir="auto">${esc(a[0].source)}</span></div>`; }).join("");
+}
 // ---------- interactions ----------
 function findItem(id) { return items.find((i) => i.id === id) || S.saved[id]; }
 function like(id, el) {
@@ -173,11 +180,11 @@ $("#alerts").onchange = async (e) => {
 // stories viewer
 let sIdx = 0, sTimer = null, sList = [], sLiked = {};
 function openStory(n) {
-  sList = stories.filter((x) => !S.muteSrc[x.source]); sIdx = n; $("#viewer").hidden = false; document.body.style.overflow = "hidden"; showStory();
+  sList = storyList().flat(); sIdx = n; $("#viewer").hidden = false; document.body.style.overflow = "hidden"; showStory();
 }
 function showStory() {
   const s = sList[sIdx]; if (!s) return closeStory(); S.seen[s.id] = 1; save("seen", S.seen);
-  $("#vstage").innerHTML = `<iframe allow="autoplay; encrypted-media" src="https://www.youtube.com/embed/${s.videoId}?autoplay=1&mute=1&playsinline=1&controls=0&loop=1&playlist=${s.videoId}&modestbranding=1&rel=0&enablejsapi=1"></iframe>`;
+  $("#vstage").innerHTML = `<iframe allow="autoplay; encrypted-media" src="https://www.youtube.com/embed/${s.videoId}?autoplay=1&mute=1&playsinline=1&controls=0&loop=1&playlist=${s.videoId}&modestbranding=1&rel=0&enablejsapi=1&cc_load_policy=0&iv_load_policy=3&fs=0&disablekb=1"></iframe>`;
   $("#vbar").innerHTML = sList.map((_, n) => `<i class="${n < sIdx ? "d" : n === sIdx ? "a" : ""}"><b></b></i>`).join("");
   $("#vhead").textContent = s.source + " · " + ago(s.ts); $("#vlike").textContent = S.liked[s.id] ? "♥" : "♡";
   const caps = s.captions?.length ? s.captions : [s.title]; let c = 0; clearInterval(sTimer);
