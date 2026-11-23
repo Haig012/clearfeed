@@ -73,7 +73,7 @@ function cardHTML(i, kind) {
   const img = i.image ? `<img class="im" loading="lazy" src="${esc(i.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
   const ph = !i.image ? `<div class="ph" style="--c1:${(COL[i.topic] || COL.world)[0]};--c2:${(COL[i.topic] || COL.world)[1]}">${EMO[i.topic] || "📰"}</div>` : "";
   const also = i.alt?.length ? `<div class="also">${t("also")} ${i.alt.length} ${S.lang === "he" ? "מקורות" : "sources"}</div>` : "";
-  return `<article class="card ${kind}" data-id="${i.id}">${img}${ph}<div class="bd"><div class="meta">${i.breaking ? '<span class="tag br">LIVE</span>' : `<span class="tag">${esc(t(i.topic))}</span>`}<span>${esc(i.source)} · ${ago(i.ts)}</span><span class="sp"></span><button class="dots" aria-label="menu">⋯</button></div><h2>${esc(i.title)}</h2>${kind === "compact" ? "" : `<p>${esc(i.summary)}</p>`}${also}</div><div class="heart">♥</div></article>`;
+  return `<article class="card ${kind}" data-id="${i.id}">${img}${ph}<div class="bd"><div class="meta">${i.breaking ? `<span class="tag br">${S.lang === "he" ? "מבזק" : "BREAKING"}</span>` : `<span class="tag">${esc(t(i.topic))}</span>`}<span dir="auto">${esc(i.source)}</span><span>· ${ago(i.ts)}</span><span class="sp"></span><button class="dots" aria-label="menu">⋯</button></div><h2 dir="auto">${esc(i.title)}</h2>${kind === "compact" ? "" : `<p dir="auto">${esc(i.summary)}</p>`}${also}</div><div class="heart">♥</div></article>`;
 }
 function render() {
   const list = items.filter(visible).sort((a, b) => score(b) - score(a));
@@ -181,7 +181,7 @@ function showStory() {
   $("#vbar").innerHTML = sList.map((_, n) => `<i class="${n < sIdx ? "d" : n === sIdx ? "a" : ""}"><b></b></i>`).join("");
   $("#vhead").textContent = s.source + " · " + ago(s.ts); $("#vlike").textContent = S.liked[s.id] ? "♥" : "♡";
   const caps = s.captions?.length ? s.captions : [s.title]; let c = 0; clearInterval(sTimer);
-  const put = () => { $("#vcap").innerHTML = `<span>${esc(caps[c % caps.length])}</span>`; c++; }; put(); sTimer = setInterval(put, 2600);
+  const put = () => { $("#vcap").innerHTML = `<span dir="auto">${esc(caps[c % caps.length])}</span>`; c++; }; put(); sTimer = setInterval(put, 2600);
   clearTimeout(showStory.t); showStory.t = setTimeout(() => nextStory(1), 12000);
 }
 function nextStory(d) { sIdx += d; if (sIdx < 0) sIdx = 0; clearTimeout(showStory.t); showStory(); }
