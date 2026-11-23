@@ -7,11 +7,13 @@ const SRC = JSON.parse(fs.readFileSync(new URL("./sources.json", import.meta.url
 const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
 admin.initializeApp({ credential: admin.credential.cert(sa) });
 const db = admin.firestore();
-const UA = { "User-Agent": "Mozilla/5.0 (compatible; ClearfeedBot/1.0)" };
-const xml = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", textNodeName: "#t" });
+const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "Accept": "application/rss+xml,application/xml,text/xml,text/html;q=0.9,*/*;q=0.8", "Accept-Language": "he,en;q=0.8" };
+const xml = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", textNodeName: "#t", processEntities: false, htmlEntities: false });
 const arr = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const txt = (x) => (x == null ? "" : typeof x === "object" ? x["#t"] ?? "" : String(x));
-const strip = (h) => txt(h).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…" };
+const decode = (s) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e.toLowerCase()] ?? m);
+const strip = (h) => decode(decode(txt(h))).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
 const id = (s) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 20);
 const log = (...a) => console.log(...a);
 
@@ -47,7 +49,7 @@ async function readRss(s) {
     const link = typeof it.link === "object" ? (arr(it.link).find((l) => l["@_rel"] !== "self")?.["@_href"] ?? "") : txt(it.link);
     const title = strip(it.title);
     const date = new Date(txt(it.pubDate) || txt(it.published) || txt(it.updated) || Date.now());
-    return { title, url: link.trim(), summary: strip(it.description || it.summary || it["content:encoded"]).slice(0, 300), image: pickImage(it), ts: isNaN(date) ? Date.now() : date.getTime(), source: s.name, lang: s.lang, topic: s.topic };
+    return { title, url: decode(link.trim()), summary: strip(it.description || it.summary || it["content:encoded"]).slice(0, 300), image: (pickImage(it) || "").replace(/&amp;/g, "&") || null, ts: isNaN(date) ? Date.now() : date.getTime(), source: s.name, lang: s.lang, topic: s.topic };
   }).filter((x) => x.title && x.url);
 }
 

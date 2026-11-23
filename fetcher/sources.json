@@ -1,33 +1,205 @@
 {
-  "rss": [
-    {"name":"Ynet","url":"https://www.ynet.co.il/Integration/StoryRss2.xml","lang":"he","topic":"israel"},
-    {"name":"Walla","url":"https://rss.walla.co.il/feed/1","lang":"he","topic":"israel"},
-    {"name":"Maariv","url":"https://www.maariv.co.il/Rss/RssFeedsMivzaki","lang":"he","topic":"israel"},
-    {"name":"Times of Israel","url":"https://www.timesofisrael.com/feed/","lang":"en","topic":"israel"},
-    {"name":"Jerusalem Post","url":"https://www.jpost.com/rss/rssfeedsheadlines.aspx","lang":"en","topic":"israel"},
-    {"name":"Globes","url":"https://www.globes.co.il/webservice/rss/rssfeeder.asmx/FeedManager?iID=2","lang":"he","topic":"markets"},
-    {"name":"Calcalist","url":"https://www.calcalist.co.il/GeneralRSS/0,16335,L-8,00.xml","lang":"he","topic":"markets"},
-    {"name":"CNBC","url":"https://www.cnbc.com/id/100003114/device/rss/rss.html","lang":"en","topic":"markets"},
-    {"name":"BBC World","url":"https://feeds.bbci.co.uk/news/world/rss.xml","lang":"en","topic":"world"},
-    {"name":"The Guardian","url":"https://www.theguardian.com/world/rss","lang":"en","topic":"world"},
-    {"name":"Al Jazeera","url":"https://www.aljazeera.com/xml/rss/all.xml","lang":"en","topic":"world"},
-    {"name":"NYT World","url":"https://rss.nytimes.com/services/xml/rss/nyt/World.xml","lang":"en","topic":"world"},
-    {"name":"NYT Politics","url":"https://rss.nytimes.com/services/xml/rss/nyt/Politics.xml","lang":"en","topic":"politics"},
-    {"name":"Ars Technica","url":"https://feeds.arstechnica.com/arstechnica/index","lang":"en","topic":"tech"},
-    {"name":"The Verge","url":"https://www.theverge.com/rss/index.xml","lang":"en","topic":"tech"},
-    {"name":"NASA","url":"https://www.nasa.gov/feed/","lang":"en","topic":"science"},
-    {"name":"ESPN","url":"https://www.espn.com/espn/rss/news","lang":"en","topic":"sports"},
-    {"name":"BBC Sport","url":"https://feeds.bbci.co.uk/sport/rss.xml","lang":"en","topic":"sports"}
-  ],
-  "youtube": [
-    {"name":"BBC News","handle":"BBCNews","lang":"en","topic":"world"},
-    {"name":"Al Jazeera English","handle":"AlJazeeraEnglish","lang":"en","topic":"world"},
-    {"name":"i24NEWS English","handle":"i24NEWS_EN","lang":"en","topic":"israel"},
-    {"name":"Sky News","handle":"SkyNews","lang":"en","topic":"world"},
-    {"name":"DW News","handle":"DWNews","lang":"en","topic":"world"},
-    {"name":"CNBC","handle":"CNBC","lang":"en","topic":"markets"},
-    {"name":"Kan 11","handle":"kann11","lang":"he","topic":"israel"},
-    {"name":"Ynet","handle":"ynet","lang":"he","topic":"israel"}
-  ],
-  "breakingWords": ["breaking","urgent","just in","דחוף","מבזק","אזעקה","אזעקות","שיגור","נפילה","פיגוע","sirens","missile","explosion","earthquake","רעידת אדמה","attack","evacuat"]
+ "rss": [
+  {
+   "name": "Ynet",
+   "url": "https://www.ynet.co.il/Integration/StoryRss2.xml",
+   "lang": "he",
+   "topic": "israel"
+  },
+  {
+   "name": "Walla",
+   "url": "https://rss.walla.co.il/feed/1",
+   "lang": "he",
+   "topic": "israel"
+  },
+  {
+   "name": "Maariv",
+   "url": "https://www.maariv.co.il/Rss/RssFeedsMivzaki",
+   "lang": "he",
+   "topic": "israel"
+  },
+  {
+   "name": "Times of Israel",
+   "url": "https://www.timesofisrael.com/feed/",
+   "lang": "en",
+   "topic": "israel"
+  },
+  {
+   "name": "Jerusalem Post",
+   "url": "https://www.jpost.com/rss/rssfeedsheadlines.aspx",
+   "lang": "en",
+   "topic": "israel"
+  },
+  {
+   "name": "CNBC",
+   "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+   "lang": "en",
+   "topic": "markets"
+  },
+  {
+   "name": "BBC World",
+   "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+   "lang": "en",
+   "topic": "world"
+  },
+  {
+   "name": "The Guardian",
+   "url": "https://www.theguardian.com/world/rss",
+   "lang": "en",
+   "topic": "world"
+  },
+  {
+   "name": "Al Jazeera",
+   "url": "https://www.aljazeera.com/xml/rss/all.xml",
+   "lang": "en",
+   "topic": "world"
+  },
+  {
+   "name": "NYT World",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+   "lang": "en",
+   "topic": "world"
+  },
+  {
+   "name": "NYT Politics",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/Politics.xml",
+   "lang": "en",
+   "topic": "politics"
+  },
+  {
+   "name": "Ars Technica",
+   "url": "https://feeds.arstechnica.com/arstechnica/index",
+   "lang": "en",
+   "topic": "tech"
+  },
+  {
+   "name": "The Verge",
+   "url": "https://www.theverge.com/rss/index.xml",
+   "lang": "en",
+   "topic": "tech"
+  },
+  {
+   "name": "NASA",
+   "url": "https://www.nasa.gov/feed/",
+   "lang": "en",
+   "topic": "science"
+  },
+  {
+   "name": "BBC Sport",
+   "url": "https://feeds.bbci.co.uk/sport/rss.xml",
+   "lang": "en",
+   "topic": "sports"
+  },
+  {
+   "name": "Globes",
+   "url": "https://www.globes.co.il/webservice/rss/rssfeeder.asmx/FeedManager?iID=585",
+   "lang": "he",
+   "topic": "markets"
+  },
+  {
+   "name": "Ynet Economy",
+   "url": "https://www.ynet.co.il/Integration/StoryRss6.xml",
+   "lang": "he",
+   "topic": "markets"
+  },
+  {
+   "name": "Ynet Sport",
+   "url": "https://www.ynet.co.il/Integration/StoryRss3.xml",
+   "lang": "he",
+   "topic": "sports"
+  },
+  {
+   "name": "Ynet Tech",
+   "url": "https://www.ynet.co.il/Integration/StoryRss545.xml",
+   "lang": "he",
+   "topic": "tech"
+  },
+  {
+   "name": "Sky Sports",
+   "url": "https://www.skysports.com/rss/12040",
+   "lang": "en",
+   "topic": "sports"
+  }
+ ],
+ "youtube": [
+  {
+   "name": "BBC News",
+   "handle": "BBCNews",
+   "lang": "en",
+   "topic": "world"
+  },
+  {
+   "name": "Al Jazeera English",
+   "handle": "AlJazeeraEnglish",
+   "lang": "en",
+   "topic": "world"
+  },
+  {
+   "name": "i24NEWS English",
+   "handle": "i24NEWS_EN",
+   "lang": "en",
+   "topic": "israel"
+  },
+  {
+   "name": "Sky News",
+   "handle": "SkyNews",
+   "lang": "en",
+   "topic": "world"
+  },
+  {
+   "name": "DW News",
+   "handle": "DWNews",
+   "lang": "en",
+   "topic": "world"
+  },
+  {
+   "name": "CNBC",
+   "handle": "CNBC",
+   "lang": "en",
+   "topic": "markets"
+  },
+  {
+   "name": "כאן חדשות",
+   "handle": "KAN11NEWS",
+   "lang": "he",
+   "topic": "israel"
+  },
+  {
+   "name": "N12",
+   "handle": "N12News",
+   "lang": "he",
+   "topic": "israel"
+  },
+  {
+   "name": "חדשות 13",
+   "handle": "News13",
+   "lang": "he",
+   "topic": "israel"
+  },
+  {
+   "name": "ynet",
+   "handle": "ynetofficial",
+   "lang": "he",
+   "topic": "israel"
+  }
+ ],
+ "breakingWords": [
+  "breaking",
+  "urgent",
+  "just in",
+  "דחוף",
+  "מבזק",
+  "אזעקה",
+  "אזעקות",
+  "שיגור",
+  "נפילה",
+  "פיגוע",
+  "sirens",
+  "missile",
+  "explosion",
+  "earthquake",
+  "רעידת אדמה",
+  "attack",
+  "evacuat"
+ ]
 }
