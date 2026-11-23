@@ -91,12 +91,6 @@
    "topic": "sports"
   },
   {
-   "name": "Globes",
-   "url": "https://www.globes.co.il/webservice/rss/rssfeeder.asmx/FeedManager?iID=585",
-   "lang": "he",
-   "topic": "markets"
-  },
-  {
    "name": "Ynet Economy",
    "url": "https://www.ynet.co.il/Integration/StoryRss6.xml",
    "lang": "he",
@@ -168,13 +162,15 @@
    "name": "N12",
    "handle": "N12News",
    "lang": "he",
-   "topic": "israel"
+   "topic": "israel",
+   "channelId": "UCZH1ZFHSLSZEh_Ek2L-vrgA"
   },
   {
    "name": "חדשות 13",
    "handle": "News13",
    "lang": "he",
-   "topic": "israel"
+   "topic": "israel",
+   "channelId": "UCvQmPpU20hw1Trss_CVwaew"
   },
   {
    "name": "ynet",

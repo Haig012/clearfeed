@@ -17,9 +17,15 @@ const strip = (h) => decode(decode(txt(h))).replace(/<[^>]+>/g, " ").replace(/&n
 const id = (s) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 20);
 const log = (...a) => console.log(...a);
 
-async function get(url, ms = 15000, opts = {}) {
+const BOT = { "User-Agent": "Mozilla/5.0 (compatible; ClearfeedReader/1.0; +https://github.com/Haig012/clearfeed)", "Accept": "application/rss+xml,application/xml,text/xml,*/*" };
+async function get1(url, headers, ms, opts) {
   const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
-  try { return await fetch(url, { headers: UA, signal: c.signal, redirect: "follow", ...opts }); } finally { clearTimeout(t); }
+  try { return await fetch(url, { headers, signal: c.signal, redirect: "follow", ...opts }); } finally { clearTimeout(t); }
+}
+async function get(url, ms = 15000, opts = {}) {
+  const r = await get1(url, UA, ms, opts);
+  if (r.status === 403 || r.status === 429) return get1(url, BOT, ms, opts);
+  return r;
 }
 
 function pickImage(it) {
@@ -57,15 +63,15 @@ async function readRss(s) {
 async function channelId(handle) {
   const r = await get(`https://www.youtube.com/@${handle}`); if (!r.ok) return null;
   const h = await r.text();
-  return (h.match(/"channelId":"(UC[\w-]{22})"/) || h.match(/channel_id=(UC[\w-]{22})/) || [])[1] || null;
+  return (h.match(/"externalId":"(UC[\w-]{22})"/) || h.match(/"channelId":"(UC[\w-]{22})"/) || h.match(/channel\/(UC[\w-]{22})/) || h.match(/channel_id=(UC[\w-]{22})/) || [])[1] || null;
 }
 async function isShort(vid) {
   try { const r = await get(`https://www.youtube.com/shorts/${vid}`, 8000, { redirect: "manual" }); return r.status === 200; } catch { return false; }
 }
 async function readShorts(s) {
-  const cid = await channelId(s.handle); if (!cid) throw new Error("no channel id");
+  const cid = s.channelId || await channelId(s.handle); if (!cid) throw new Error("no channel id");
   const r = await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${cid}`); if (!r.ok) throw new Error("HTTP " + r.status);
-  const entries = arr(xml.parse(await r.text())?.feed?.entry).slice(0, 12);
+  const entries = arr(xml.parse(await r.text())?.feed?.entry).slice(0, 15);
   const out = [];
   for (const e of entries) {
     const vid = e["yt:videoId"]; if (!vid || !(await isShort(vid))) continue;
