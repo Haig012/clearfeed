@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0e0f13"><title>Clearfeed</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="styles.css"></head><body>
+<header id="top"><button id="menuBtn" aria-label="Menu">☰</button><h1>Clearfeed</h1><button id="searchBtn" aria-label="Search">🔍</button></header>
+<div id="searchBar" hidden><input id="q" type="search" placeholder="Search…"></div>
+<nav id="chips"></nav>
+<div id="ptr">↓</div>
+<main id="feed"><section id="stories"></section><div id="list"></div><div id="sentinel"></div></main>
+<nav id="dock"><button data-v="home" class="on">🏠<span data-i="home">Home</span></button><button data-v="saved">🔖<span data-i="saved">Saved</span></button><button data-v="learn">🎓<span data-i="learn">Learn</span></button><button data-v="facts">💡<span data-i="facts">Facts</span></button></nav>
+<aside id="drawer"><div class="prof"><div class="av">H</div><div><b>Hai</b><small>Clearfeed</small></div></div>
+<label>🌙 <span data-i="dark">Dark mode</span><input type="checkbox" id="dark" checked></label>
+<label>🌐 <span data-i="lang">Language</span><select id="lang"><option value="en">English</option><option value="he">עברית</option></select></label>
+<label>🔔 <span data-i="alerts">Breaking alerts</span><input type="checkbox" id="alerts"></label>
+<div class="row">🌙 <span data-i="quiet">Quiet hours</span> <input type="time" id="qs" value="23:00"> – <input type="time" id="qe" value="07:00"></div>
+<div class="row"><span data-i="pos">Keywords I want</span><input id="pos" placeholder="comma,separated"></div>
+<div class="row"><span data-i="neg">Keywords to block</span><input id="neg" placeholder="comma,separated"></div>
+<div class="row"><span data-i="muted">Muted</span><div id="mutedList"></div></div>
+<button id="clearCache" class="ghost">Clear offline cache</button></aside><div id="scrim"></div>
+<div id="sheet" hidden></div>
+<div id="viewer" hidden><div id="vstage"></div><div id="vtap"></div><div id="vbar"></div><div id="vhead"></div><div id="vcap"></div><div id="vhint">⌃<span data-i="swipe">Swipe up to read the story</span></div><div id="vfoot"><button id="vwhy">?</button><button id="vlike">♡</button><button id="vsound">🔊</button></div></div>
+<div id="toast"></div>
+<script type="module" src="app.js"></script></body></html>
