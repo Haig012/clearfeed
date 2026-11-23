@@ -95,7 +95,7 @@ async function main() {
   const existingSnap = await db.collection("items").where("ts", ">", since).get();
   const existing = existingSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   const byUrl = new Set(existing.flatMap((e) => [e.url, ...(e.alt || []).map((a) => a.url)]));
-  const clusters = existing.map((e) => ({ ...e, _t: toks(e.title), _new: false, _dirty: false }));
+  const clusters = existing.map((e) => ({ ...e, _t: toks(e.title), _new: false, _dirty: !!e.breaking !== isBreaking(e.title) }));
 
   let fresh = [];
   for (const s of SRC.rss) {
@@ -122,7 +122,6 @@ async function main() {
   for (const c of clusters.filter((c) => c._dirty)) {
     const imp = Math.min(10, 1 + (c.alt?.length || 0) * 2 + (isBreaking(c.title) ? 4 : 0));
     const doc = { title: c.title, url: c.url, summary: c.summary || "", image: c.image || null, ts: c.ts, source: c.source, lang: c.lang, topic: c.topic, alt: c.alt || [], importance: imp, breaking: isBreaking(c.title) };
-    if (!isBreaking(c.title) && c.breaking) doc.breaking = false;
     batch.set(db.collection("items").doc(c.id), doc, { merge: true }); n++;
     if (c._new && doc.breaking && Date.now() - c.ts < 3 * 3600e3) newBreaking.push({ id: c.id, ...doc });
     if (n >= 450) break;
