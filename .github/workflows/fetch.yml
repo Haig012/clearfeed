@@ -11,6 +11,14 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 20, cache: npm, cache-dependency-path: fetcher/package.json}
       - run: npm install --prefix fetcher
+      - name: Restore state
+        uses: actions/cache/restore@v4
+        with: {path: .state, key: "state-${{ github.run_id }}", restore-keys: "state-"}
       - run: node fetcher/fetch.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          STATE_FILE: .state/state.json
+      - name: Save state
+        if: always()
+        uses: actions/cache/save@v4
+        with: {path: .state, key: "state-${{ github.run_id }}"}

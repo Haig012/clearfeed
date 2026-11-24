@@ -4,25 +4,143 @@
    "name": "Ynet",
    "url": "https://www.ynet.co.il/Integration/StoryRss2.xml",
    "lang": "he",
-   "topic": "israel"
+   "topic": "israel",
+   "general": true
+  },
+  {
+   "name": "Ynet",
+   "url": "https://www.ynet.co.il/Integration/StoryRss1854.xml",
+   "lang": "he",
+   "topic": "israel",
+   "general": true
+  },
+  {
+   "name": "Ynet",
+   "url": "https://www.ynet.co.il/Integration/StoryRss317.xml",
+   "lang": "he",
+   "topic": "politics"
+  },
+  {
+   "name": "Ynet",
+   "url": "https://www.ynet.co.il/Integration/StoryRss6.xml",
+   "lang": "he",
+   "topic": "markets"
+  },
+  {
+   "name": "Ynet",
+   "url": "https://www.ynet.co.il/Integration/StoryRss545.xml",
+   "lang": "he",
+   "topic": "tech"
+  },
+  {
+   "name": "Ynet",
+   "url": "https://www.ynet.co.il/Integration/StoryRss3.xml",
+   "lang": "he",
+   "topic": "sports"
+  },
+  {
+   "name": "Ynet",
+   "url": "https://www.ynet.co.il/Integration/StoryRss2142.xml",
+   "lang": "he",
+   "topic": "science"
+  },
+  {
+   "name": "Ynet",
+   "url": "https://www.ynet.co.il/Integration/StoryRss4880.xml",
+   "lang": "he",
+   "topic": "science"
   },
   {
    "name": "Walla",
    "url": "https://rss.walla.co.il/feed/1",
    "lang": "he",
-   "topic": "israel"
+   "topic": "israel",
+   "general": true
+  },
+  {
+   "name": "Walla",
+   "url": "https://rss.walla.co.il/feed/22",
+   "lang": "he",
+   "topic": "israel",
+   "general": true
+  },
+  {
+   "name": "Walla",
+   "url": "https://rss.walla.co.il/feed/2",
+   "lang": "he",
+   "topic": "world"
+  },
+  {
+   "name": "Walla",
+   "url": "https://rss.walla.co.il/feed/3",
+   "lang": "he",
+   "topic": "markets"
+  },
+  {
+   "name": "Walla",
+   "url": "https://rss.walla.co.il/feed/4",
+   "lang": "he",
+   "topic": "tech"
   },
   {
    "name": "Maariv",
    "url": "https://www.maariv.co.il/Rss/RssFeedsMivzaki",
    "lang": "he",
-   "topic": "israel"
+   "topic": "israel",
+   "general": true
+  },
+  {
+   "name": "Maariv",
+   "url": "https://www.maariv.co.il/Rss/RssFeedsPolitiMedini",
+   "lang": "he",
+   "topic": "politics"
+  },
+  {
+   "name": "Maariv",
+   "url": "https://www.maariv.co.il/Rss/RssFeedsSport",
+   "lang": "he",
+   "topic": "sports"
+  },
+  {
+   "name": "TheMarker",
+   "url": "https://www.themarker.com/srv/tm-news",
+   "lang": "he",
+   "topic": "markets"
+  },
+  {
+   "name": "Haaretz",
+   "url": "https://www.haaretz.co.il/srv/htz---all-articles",
+   "lang": "he",
+   "topic": "israel",
+   "general": true
+  },
+  {
+   "name": "Israel Hayom",
+   "url": "https://www.israelhayom.co.il/rss.xml",
+   "lang": "he",
+   "topic": "israel",
+   "general": true
+  },
+  {
+   "name": "N12",
+   "url": "https://rcs.mako.co.il/rss/news-israel.xml",
+   "lang": "he",
+   "topic": "israel",
+   "general": true
+  },
+  {
+   "name": "Arutz 7",
+   "url": "https://www.inn.co.il/Rss.aspx",
+   "lang": "he",
+   "topic": "israel",
+   "general": true
   },
   {
    "name": "Jerusalem Post",
    "url": "https://www.jpost.com/rss/rssfeedsheadlines.aspx",
    "lang": "en",
-   "topic": "israel"
+   "topic": "israel",
+   "general": true
   },
   {
    "name": "CNBC",
@@ -83,24 +201,6 @@
    "url": "https://feeds.bbci.co.uk/sport/rss.xml",
    "lang": "en",
    "topic": "sports"
-  },
-  {
-   "name": "Ynet Economy",
-   "url": "https://www.ynet.co.il/Integration/StoryRss6.xml",
-   "lang": "he",
-   "topic": "markets"
-  },
-  {
-   "name": "Ynet Sport",
-   "url": "https://www.ynet.co.il/Integration/StoryRss3.xml",
-   "lang": "he",
-   "topic": "sports"
-  },
-  {
-   "name": "Ynet Tech",
-   "url": "https://www.ynet.co.il/Integration/StoryRss545.xml",
-   "lang": "he",
-   "topic": "tech"
   },
   {
    "name": "Sky Sports",
@@ -195,5 +295,139 @@
   "earthquake",
   "רעידת אדמה",
   "פיגוע"
- ]
+ ],
+ "topicWords": {
+  "sports": [
+   "כדורגל",
+   "כדורסל",
+   "מכבי",
+   "הפועל",
+   "בית\"ר",
+   "ליגת",
+   "ליגה",
+   "שוער",
+   "אליפות",
+   "מאמן",
+   "אולימפ",
+   "טניס",
+   "יורוליג",
+   "מונדיאל",
+   "נבחרת",
+   "football",
+   "basketball",
+   "league",
+   "coach",
+   "championship",
+   "nba",
+   "premier league"
+  ],
+  "markets": [
+   "בורסה",
+   "מניות",
+   "מניה",
+   "ריבית",
+   "אינפלציה",
+   "מדד המחירים",
+   "שקל",
+   "דולר",
+   "נדל\"ן",
+   "משכנתא",
+   "בנק ישראל",
+   "תל אביב 35",
+   "ת\"א 35",
+   "נאסד\"ק",
+   "קריפטו",
+   "ביטקוין",
+   "תקציב",
+   "מיסים",
+   "מע\"מ",
+   "הייטק גייס",
+   "גיוס של",
+   "stocks",
+   "inflation",
+   "interest rate",
+   "nasdaq",
+   "bitcoin",
+   "economy",
+   "shares"
+  ],
+  "tech": [
+   "בינה מלאכותית",
+   "AI",
+   "סטארט-אפ",
+   "סטארטאפ",
+   "אפל",
+   "גוגל",
+   "מיקרוסופט",
+   "אנבידיה",
+   "סייבר",
+   "סמארטפון",
+   "אייפון",
+   "צ'אטבוט",
+   "OpenAI",
+   "Anthropic",
+   "טכנולוגיה",
+   "apple",
+   "google",
+   "microsoft",
+   "nvidia",
+   "startup",
+   "cyber"
+  ],
+  "politics": [
+   "כנסת",
+   "קואליציה",
+   "אופוזיציה",
+   "בחירות",
+   "ח\"כ",
+   "חבר הכנסת",
+   "שר ה",
+   "השר ",
+   "ראש הממשלה",
+   "ממשלה",
+   "בג\"ץ",
+   "מפלגה",
+   "הליכוד",
+   "יש עתיד",
+   "election",
+   "parliament",
+   "senate",
+   "congress",
+   "minister"
+  ],
+  "science": [
+   "מחקר",
+   "מדענים",
+   "חוקרים",
+   "חלל",
+   "נאס\"א",
+   "אסטרונומ",
+   "רפואה",
+   "מחלה",
+   "תרופה",
+   "חיסון",
+   "ארכיאולוג",
+   "מאובן",
+   "study finds",
+   "scientists",
+   "researchers",
+   "nasa",
+   "space"
+  ],
+  "world": [
+   "ארה\"ב",
+   "טראמפ",
+   "אוקראינה",
+   "רוסיה",
+   "סין",
+   "אירופה",
+   "האו\"ם",
+   "צרפת",
+   "בריטניה",
+   "גרמניה",
+   "איראן",
+   "פוטין",
+   "הבית הלבן"
+  ]
+ }
 }

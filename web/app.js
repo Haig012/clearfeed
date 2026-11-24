@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getFirestore, collection, query, orderBy, limit, startAfter, getDocs, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
+import { renderLearn, dueCount, initLearn } from "./learn.js?v=6";
 
 const CFG = {apiKey:"AIzaSyCzPn1qcA3LIbDjEdNYV2lRB5K6bZ7MwrI",authDomain:"clearfeed-hai.firebaseapp.com",projectId:"clearfeed-hai",storageBucket:"clearfeed-hai.firebasestorage.app",messagingSenderId:"589310998288",appId:"1:589310998288:web:2a7c2839043943fff89795"};
 const VAPID = "BEFanTHREbH8NGxXRSytSU00QY9ZALuN-nIFSMNhRaBXG4AcO0bsObR2K4UAiaoSJN7yecCVi2OeokN1b0Zc9Q0";
@@ -33,6 +34,11 @@ const I = {
   share: (w = 22) => sv(`<path d="M12 16V4M7 9l5-5 5 5M5 14v5h14v-5"/>`, { w, sw: 2.2 }),
   up: () => sv(`<path d="M6 14l6-6 6 6"/><path d="M6 20l6-6 6 6" opacity=".5"/>`, { w: 30, sw: 2.8 }),
   x: () => sv(`<path d="M7 7l10 10M17 7L7 17"/>`, { w: 16, sw: 2.4 }),
+  chevL: () => sv(`<path d="M15 6l-6 6 6 6"/>`, { sw: 2.6 }),
+  chevR: () => sv(`<path d="M9 6l6 6-6 6"/>`, { sw: 2.6 }),
+  refresh: () => sv(`<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>`, { w: 22, sw: 2.6 }),
+  news: () => sv(`<rect x="3" y="5" width="14" height="15" rx="2"/><path d="M17 9h3v9a2 2 0 0 1-2 2M7 9h6M7 13h6M7 17h4"/>`),
+  play: () => sv(`<rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>`, { w: 20 }),
   // topic glyphs for illustration fallback
   t_israel: () => sv(`<path d="M12 3l3 5.2h6L18 13.5l3 5.2h-6L12 24l-3-5.3H3l3-5.2-3-5.3h6z" transform="scale(.9) translate(1.3 0)"/>`, { w: 64, sw: 1.6 }),
   t_world: () => sv(`<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>`, { w: 64, sw: 1.6 }),
@@ -54,7 +60,7 @@ const T = {
     topicsT:"Topics and filters",topicsS:"Stories with words you want get a boost. Stories with blocked words never show up.",posL:"Words I want more of",negL:"Words to block",add:"Add",
     mutedT:"Muted",mutedS:"Topics come back automatically after 7 days.",noneMuted:"Nothing is muted.",until:"until",
     alertsT:"Alerts and quiet hours",alertsS:"Breaking news only. No alerts during quiet hours.",alertsOn:"Breaking alerts",from:"From",to:"To",
-    settingsT:"Settings",clear:"Clear offline cache",done:"Done",
+    settingsT:"Settings",clear:"Clear offline cache",done:"Done",sources:"News sources",sourcesS:"Turn off any site or channel you don't want to see.",sitesH:"News sites",chansH:"Video channels (stories)",heL:"Hebrew",enL:"English",
     whyR:{topic:(t)=>`You follow ${t}`,liked:"You liked similar stories",src:(s)=>`From ${s}, a source you rate well`,multi:"Covered by several sources",brk:"It's breaking news",kw:(k)=>`Matches your keyword «${k}»`,fresh:"It's one of the newest stories"},
     rated:"Thanks — your feed will adapt",mutedToast:"Muted for 7 days",hidden:"Hidden",blocked:"Blocked",copied:"Link copied",notif:"Notifications aren't available here"},
   he: {all:"הכול",israel:"ישראל",world:"עולם",markets:"כלכלה",politics:"פוליטיקה",tech:"טכנולוגיה",science:"מדע",sports:"ספורט",
@@ -66,7 +72,7 @@ const T = {
     topicsT:"נושאים ומסננים",topicsS:"כתבות עם מילים שאתה רוצה מקבלות עדיפות. כתבות עם מילים חסומות לא יופיעו בכלל.",posL:"מילים שאני רוצה יותר",negL:"מילים לחסימה",add:"הוסף",
     mutedT:"מושתקים",mutedS:"נושאים חוזרים אוטומטית אחרי 7 ימים.",noneMuted:"אין כרגע שום דבר מושתק.",until:"עד",
     alertsT:"התראות ושעות שקט",alertsS:"רק מבזקים. בשעות השקט לא יישלחו התראות.",alertsOn:"התראות מבזק",from:"מ־",to:"עד",
-    settingsT:"הגדרות",clear:"ניקוי זיכרון אופליין",done:"סיום",
+    settingsT:"הגדרות",clear:"ניקוי זיכרון אופליין",done:"סיום",sources:"מקורות חדשות",sourcesS:"כבה כל אתר או ערוץ שאתה לא רוצה לראות.",sitesH:"אתרי חדשות",chansH:"ערוצי וידאו (סטורי)",heL:"עברית",enL:"אנגלית",
     whyR:{topic:(t)=>`אתה עוקב אחרי ${t}`,liked:"אהבת כתבות דומות",src:(s)=>`מ־${s}, מקור שדירגת גבוה`,multi:"מכוסה בכמה מקורות",brk:"זה מבזק",kw:(k)=>`תואם למילת המפתח «${k}»`,fresh:"אחת הכתבות הכי חדשות"},
     rated:"תודה — הפיד יתאים את עצמו",mutedToast:"הושתק ל־7 ימים",hidden:"הוסתר",blocked:"נחסם",copied:"הקישור הועתק",notif:"התראות לא זמינות כאן"}
 };
@@ -119,14 +125,18 @@ async function fetchPage(reset) {
   } catch (e) { console.warn(e); }
   busy = false;
 }
+let SOURCES = load("sources", null);
+async function fetchSources() { try { const s = await getDocs(query(collection(db, "meta"), limit(5))); const d = s.docs.find((x) => x.id === "sources"); if (d) { SOURCES = d.data(); save("sources", SOURCES); } } catch (e) { console.warn(e); } }
 async function fetchStories() {
   try { const s = await getDocs(query(collection(db, "stories"), orderBy("ts", "desc"), limit(60))); stories = s.docs.map((d) => ({ id: d.id, ...d.data() })); save("scache", stories); } catch (e) { console.warn(e); }
 }
 
 /* ---------------- ranking ---------------- */
 const textOf = (i) => (i.title + " " + (i.summary || "")).toLowerCase();
+// Hebrew mode: everything in Hebrew, except world news which may be in English
+const langOk = (x) => S.lang !== "he" || x.lang === "he" || x.topic === "world";
 function visible(i) {
-  if (S.hidden[i.id]) return false;
+  if (S.hidden[i.id] || !langOk(i)) return false;
   if (S.muteTopic[i.topic] > Date.now() || S.muteSrc[i.source]) return false;
   const h = textOf(i);
   if (S.neg.some((k) => k && h.includes(k.toLowerCase()))) return false;
@@ -134,14 +144,25 @@ function visible(i) {
   if (qstr && !h.includes(qstr.toLowerCase())) return false;
   return true;
 }
+const IMP = load("imp", {}); let jitter = {};
 function score(i) {
   const age = (Date.now() - i.ts) / 3600e3;
-  let s = (i.importance || 1) * 2 - age * 0.35 + (S.w.topic[i.topic] || 0) + (S.w.src[i.source] || 0);
+  let s = (i.importance || 1) * 2 - age * 0.3 + (S.w.topic[i.topic] || 0) + (S.w.src[i.source] || 0);
   if (S.pos.some((k) => k && textOf(i).includes(k.toLowerCase()))) s += 4;
   if (i.image) s += 0.5;
-  if (S.rated[i.id]) s -= 3; // already handled
+  if (S.rated[i.id]) s -= 3;
+  s -= Math.min(4, (IMP[i.id] || 0) * 2.2); // already seen on screen → push down so each refresh shows new things
+  s += jitter[i.id] ?? (jitter[i.id] = Math.random() * 2.4);
   return s;
 }
+const impObs = new IntersectionObserver((en) => {
+  for (const e of en) {
+    const el = e.target;
+    if (e.isIntersecting) el._t = setTimeout(() => { const id = el.dataset.id; IMP[id] = (IMP[id] || 0) + 1; impObs.unobserve(el); saveImp(); }, 900);
+    else clearTimeout(el._t);
+  }
+}, { threshold: 0.6 });
+let impT; function saveImp() { clearTimeout(impT); impT = setTimeout(() => { const keys = Object.keys(IMP); if (keys.length > 3000) keys.slice(0, keys.length - 2500).forEach((k) => delete IMP[k]); save("imp", IMP); }, 1500); }
 
 /* ---------------- cards ---------------- */
 const dotsBtn = () => `<button class="dots" data-act="menu" aria-label="${esc(L().why)}">${I.dots()}</button>`;
@@ -184,45 +205,68 @@ function grid(list, tp) {
 }
 function empty(icon, text) { return `<div class="empty">${icon}${esc(text)}</div>`; }
 
+/* endless feed: ranked sequence, appended in chunks; when it runs out we page Firestore, then recycle least-seen stories */
+let seq = [], seqPos = 0, posN = 0, used = new Set(), recent = [];
+function rankSeq(list) { return list.sort((a, b) => score(b) - score(a)); }
 function render() {
-  const root = $("#list");
+  const root = $("#list"); root.onclick = null;
   if (view === "saved") {
     const s = Object.values(S.saved).sort((a, b) => b.ts - a.ts);
     root.innerHTML = s.length ? s.map(stdCard).join("") : empty(I.saved(40), L().savedEmpty); return;
   }
-  if (view === "learn") { root.innerHTML = empty(I.learn(40), L().soonLearn); return; }
+  if (view === "learn") { renderLearn(root, learnCtx); return; }
   if (view === "facts") { root.innerHTML = empty(I.facts(40), L().soonFacts); return; }
-  const list = items.filter(visible).sort((a, b) => score(b) - score(a));
-  if (!list.length) { root.innerHTML = empty(I.search(), L().nothing); return; }
-
-  const used = new Set(); let html = "", n = 0;
-  const take = (pred, k) => { const out = []; for (const x of list) { if (out.length >= k) break; if (!used.has(x.id) && pred(x)) out.push(x); } return out; };
-  for (const i of list) {
-    if (used.has(i.id)) continue;
-    const pos = n++;
-    // hero: first slot, or any breaking story near the top
-    if ((pos === 0 || (i.breaking && pos < 8)) && i.image) { used.add(i.id); html += heroCard(i); continue; }
-    // surprise carousel
-    if (pos % 9 === 5) {
-      const grp = take((x) => x.topic === i.topic && x.image, 6);
-      if (grp.length >= 3) { grp.forEach((x) => used.add(x.id)); html += carousel(grp, i.topic); continue; }
-    }
-    // photo grid
-    if (pos % 11 === 8) {
-      const grp = take((x) => x.topic === i.topic && x.image, 3);
-      if (grp.length === 3) { grp.forEach((x) => used.add(x.id)); html += grid(grp, i.topic); continue; }
-    }
-    used.add(i.id);
+  jitter = {}; seq = rankSeq(items.filter(visible)); seqPos = 0; posN = 0; used = new Set(); recent = [];
+  root.innerHTML = "";
+  if (!seq.length) { root.innerHTML = empty(I.search(), busy ? "…" : L().nothing); if (!done) more(); return; }
+  appendChunk(22);
+  if (seq.length < 30 && !done) more();
+}
+function appendChunk(n) {
+  const root = $("#list"); let html = "", c = 0;
+  const take = (pred, k) => { const out = []; for (let j = seqPos; j < seq.length && out.length < k; j++) { const x = seq[j]; if (!used.has(x.id) && pred(x)) out.push(x); } return out; };
+  while (c < n && seqPos < seq.length) {
+    const i = seq[seqPos++]; if (used.has(i.id)) continue;
+    const pos = posN++; c++;
+    const mark = (x) => { used.add(x.id); recent.push(x.id); };
+    if ((pos === 0 || (i.breaking && pos < 8)) && i.image) { mark(i); html += heroCard(i); continue; }
+    if (pos % 9 === 5) { const g = take((x) => x.topic === i.topic && x.image && x.id !== i.id, 5); if (g.length >= 2) { const grp = [i.image ? i : null, ...g].filter(Boolean); grp.forEach(mark); html += carousel(grp, i.topic); continue; } }
+    if (pos % 11 === 8 && i.image) { const g = take((x) => x.topic === i.topic && x.image && x.id !== i.id, 2); if (g.length === 2) { const grp = [i, ...g]; grp.forEach(mark); html += grid(grp, i.topic); continue; } }
+    mark(i);
     if (!i.image) html += illusCard(i);
     else if (pos % 3 === 0 || (i.importance || 1) >= 3) html += stdCard(i);
     else html += compactCard(i);
   }
-  root.innerHTML = html;
+  if (recent.length > 400) recent = recent.slice(-200);
+  root.insertAdjacentHTML("beforeend", html);
+  $$("#list [data-id]:not([data-o])").forEach((el) => { el.dataset.o = 1; impObs.observe(el); });
+}
+let moreBusy = false;
+async function more() {
+  if (moreBusy || view !== "home") return; moreBusy = true;
+  try {
+    let guard = 0;
+    while (seq.length - seqPos < 14 && !done && guard++ < 6) {
+      const before = new Set(items.map((i) => i.id));
+      await fetchPage(false);
+      const fresh = items.filter((i) => !before.has(i.id) && visible(i));
+      seq.push(...rankSeq(fresh));
+    }
+    if (seq.length - seqPos < 14) { // recycle: never hit an end
+      const avoid = new Set(recent.slice(-60));
+      const pool = items.filter((i) => visible(i) && !avoid.has(i.id));
+      pool.forEach((i) => (jitter[i.id] = Math.random() * 6));
+      pool.sort((a, b) => (IMP[a.id] || 0) - (IMP[b.id] || 0) || score(b) - score(a));
+      used = new Set(avoid); seq.push(...pool);
+    }
+    if (!$("#list .card, #list .sec, #list .gc")) $("#list").innerHTML = "";
+    appendChunk(16);
+  } finally { moreBusy = false; }
 }
 
 /* ---------------- stories tray ---------------- */
 function storyGroups() {
-  const s = stories.filter((x) => !S.muteSrc[x.source] && !S.neg.some((k) => k && x.title.toLowerCase().includes(k.toLowerCase())));
+  const s = stories.filter((x) => !S.muteSrc[x.source] && langOk(x) && !S.neg.some((k) => k && x.title.toLowerCase().includes(k.toLowerCase())));
   const g = new Map(); for (const x of s) { if (!g.has(x.source)) g.set(x.source, []); g.get(x.source).push(x); }
   return [...g.values()].map((a) => a.sort((p, q) => q.ts - p.ts))
     .sort((a, b) => (a.every((x) => S.seen[x.id]) - b.every((x) => S.seen[x.id])) || b[0].ts - a[0].ts);
@@ -232,6 +276,7 @@ function renderStories() {
   el.style.display = g.length && view === "home" && !qstr ? "flex" : "none";
   el.innerHTML = g.map((a) => { const f = a.findIndex((x) => !S.seen[x.id]); const start = n + Math.max(0, f); n += a.length;
     return `<div class="st ${f < 0 ? "seen" : ""}" role="listitem" data-n="${start}"><div class="ring"><div class="in"><img src="${esc(a[0].thumb)}" alt="" referrerpolicy="no-referrer"></div></div><div class="lbl" dir="auto">${esc(a[0].source)}</div></div>`; }).join("");
+  el.scrollLeft = 0;
 }
 
 /* ---------------- chrome: chips, dock, drawer ---------------- */
@@ -245,7 +290,8 @@ function renderChrome() {
   $("#q").placeholder = L().search;
   $("#chips").innerHTML = TOPICS.map((k) => `<button data-t="${k}" class="${k === topic ? "on" : ""}">${esc(tName(k))}</button>`).join("");
   const D = [["home", I.home(22)], ["learn", I.learn()], ["facts", I.facts()], ["saved", I.saved()]];
-  $("#dock").innerHTML = D.map(([k, ic]) => `<button data-v="${k}" class="${view === k ? "on" : ""}" aria-label="${esc(L()[k])}">${view === k && k === "home" ? I.home(22) : ic}<span>${esc(L()[k])}</span></button>`).join("");
+  const due = dueCount();
+  $("#dock").innerHTML = D.map(([k, ic]) => `<button data-v="${k}" class="${view === k ? "on" : ""}" aria-label="${esc(L()[k])}">${ic}<span>${esc(L()[k])}</span>${k === "learn" && due && view !== "learn" ? `<i class="dot"></i>` : ""}</button>`).join("");
   renderDrawer();
 }
 function renderDrawer() {
@@ -254,9 +300,10 @@ function renderDrawer() {
   $("#drawer").innerHTML = `
     <div class="prof"><div class="pa">H</div><div><div class="n">Hai</div><div class="s">${esc(L().profSub)}</div></div></div>
     <div class="dv"></div>
-    <nav class="dnav">${nav.map(([k, ic]) => `<button data-v="${k}" class="${view === k ? "on" : ""}">${ic}${esc(L()[k])}${k === "saved" && Object.keys(S.saved).length ? `<span class="aux">${Object.keys(S.saved).length}</span>` : ""}</button>`).join("")}</nav>
+    <nav class="dnav">${nav.map(([k, ic]) => `<button data-v="${k}" class="${view === k ? "on" : ""}">${ic}${esc(L()[k])}${k === "saved" && Object.keys(S.saved).length ? `<span class="aux">${Object.keys(S.saved).length}</span>` : ""}${k === "learn" && dueCount() ? `<span class="badge">${dueCount()}</span>` : ""}</button>`).join("")}</nav>
     <div class="dv" style="margin:4px 24px"></div>
     <nav class="dnav">
+      <button data-sheet="sources">${I.news()}${esc(L().sources)}${Object.keys(S.muteSrc).length ? `<span class="aux">${Object.keys(S.muteSrc).length} ✕</span>` : ""}</button>
       <button data-sheet="filters">${I.filters()}${esc(L().filters)}</button>
       <button data-sheet="muted">${I.bellOff()}${esc(L().muted)}${m ? `<span class="aux">${m}</span>` : ""}</button>
       <button data-sheet="alerts">${I.bell()}${esc(L().alerts)}<span class="aux" dir="ltr">${S.quiet.start}–${S.quiet.end}</span></button>
@@ -285,7 +332,7 @@ $("#q").oninput = (e) => { qstr = e.target.value.trim(); render(); renderStories
 /* ---------------- sheets ---------------- */
 function openSheet(html) { $("#sheet").innerHTML = `<div class="handle"></div>` + html; $("#sheetWrap").hidden = false; }
 function closeSheet() { $("#sheetWrap").hidden = true; }
-$("#sheetScrim").onclick = closeSheet;
+$("#sheetScrim").onclick = () => { closeSheet(); if (view === "home") { render(); renderStories(); } };
 let sheetY = 0;
 $("#sheet").addEventListener("touchstart", (e) => { sheetY = e.touches[0].clientY; }, { passive: true });
 $("#sheet").addEventListener("touchend", (e) => { if (e.changedTouches[0].clientY - sheetY > 90 && $("#sheet").scrollTop <= 0) closeSheet(); });
@@ -352,12 +399,25 @@ function openSettingsSheet(kind) {
     <div class="drow" style="margin-bottom:16px"><div class="l">${I.bell()}${esc(L().alertsOn)}</div><button class="switch" role="switch" id="alertSw" aria-checked="${S.alerts}"><i></i></button></div>
     <div class="times"><div class="field"><label>${esc(L().from)}</label><input type="time" id="qs" value="${S.quiet.start}"></div><div class="field"><label>${esc(L().to)}</label><input type="time" id="qe" value="${S.quiet.end}"></div></div>
     <div class="pbtns"><button class="pri" data-saveq>${esc(L().done)}</button></div>`);
+  if (kind === "sources") {
+    let list = SOURCES?.list;
+    if (!list) { const m = new Map(); items.forEach((i) => m.set(i.source, { name: i.source, lang: i.lang, type: "rss" })); stories.forEach((x) => m.set(x.source, { name: x.source, lang: x.lang, type: "yt" })); list = [...m.values()]; }
+    const row = (x) => `<div class="drow srcrow"><div class="l" dir="auto">${x.type === "yt" ? I.play() : avatar(x.name, "s")}<span>${esc(x.name)}</span><span class="lg">${x.lang === "he" ? "עב" : "EN"}</span></div><button class="switch" role="switch" data-src="${esc(x.name)}" aria-checked="${!S.muteSrc[x.name]}"><i></i></button></div>`;
+    const sortL = (a, b) => (a.lang === S.lang ? -1 : 0) - (b.lang === S.lang ? -1 : 0) || a.name.localeCompare(b.name);
+    const rss = list.filter((x) => x.type !== "yt").sort(sortL), yt = list.filter((x) => x.type === "yt").sort(sortL);
+    openSheet(`<div class="sh">${esc(L().sources)}</div><div class="ssub">${esc(L().sourcesS)}</div>
+      <div class="sq">${esc(L().sitesH)}</div><div class="srclist">${rss.map(row).join("")}</div>
+      <div class="sq" style="margin-top:16px">${esc(L().chansH)}</div><div class="srclist">${yt.map(row).join("")}</div>
+      <div class="pbtns" style="margin-top:18px"><button data-close>${esc(L().done)}</button></div>`);
+  }
   if (kind === "settings") openSheet(`<div class="sh">${esc(L().settingsT)}</div>
     <button class="srow" data-clear>${I.block()}${esc(L().clear)}</button>
     <div class="ssub" style="margin-top:12px">Clearfeed · v1</div><div class="pbtns"><button data-close>${esc(L().done)}</button></div>`);
 }
 $("#sheet").addEventListener("click", async (e) => {
-  if (e.target.closest("[data-close]")) { closeSheet(); return; }
+  if (e.target.closest("[data-close]")) { closeSheet(); render(); renderStories(); return; }
+  const sw = e.target.closest("[data-src]");
+  if (sw) { const n = sw.dataset.src; if (S.muteSrc[n]) delete S.muteSrc[n]; else S.muteSrc[n] = 1; save("muteSrc", S.muteSrc); sw.setAttribute("aria-checked", !S.muteSrc[n]); return; }
   const kw = e.target.closest("[data-kw]");
   if (kw) { const k = kw.dataset.kw, inp = $(`#${k}In`), v = inp.value.trim(); if (v) { S[k].push(v); save(k, S[k]); if (k === "neg") pushPrefs(); render(); renderStories(); openSettingsSheet("filters"); } return; }
   const rm = e.target.closest("[data-rm]");
@@ -408,78 +468,108 @@ async function toggleAlerts() {
   save("alerts", S.alerts); pushPrefs();
 }
 
-/* ---------------- stories viewer ---------------- */
-let sIdx = 0, sList = [], capT = null, nextT = null;
-const DUR = 12000;
-function openStory(n) { sList = storyGroups().flat(); sIdx = n; $("#viewer").hidden = false; document.body.style.overflow = "hidden"; showStory(); }
-function sizeFrame(f) { const W = innerWidth, H = innerHeight; const w = Math.max(W, H * 9 / 16); const h = w * 16 / 9; f.style.width = w + "px"; f.style.height = h + 140 + "px"; }
-function capText(s) {
-  // derive dynamic captions from the story itself
-  const words = s.title.split(/\s+/).filter(Boolean); const chunks = []; let cur = [];
-  for (const w of words) { cur.push(w); if (cur.join(" ").length > 26) { chunks.push(cur.join(" ")); cur = []; } }
-  if (cur.length) { if (chunks.length && cur.join(" ").length < 10) chunks[chunks.length - 1] += " " + cur.join(" "); else chunks.push(cur.join(" ")); }
-  const sum = (s.summary || "").split(/(?<=[.!?])\s/)[0];
-  return { chunks: chunks.length ? chunks : [s.title], sum: sum && sum.length < 140 && sum !== s.title ? sum : "" };
+/* ---------------- stories viewer (YouTube IFrame API, single player) ---------------- */
+let sIdx = 0, sList = [], YTP = null, ytReady = null, failT = null, endT = null, holding = false, holdT = null;
+function loadYT() {
+  if (ytReady) return ytReady;
+  ytReady = new Promise((res) => { if (window.YT?.Player) return res(); window.onYouTubeIframeAPIReady = res; const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); });
+  return ytReady;
 }
-function highlight(t) {
-  const ws = t.split(" "); let best = -1, bl = 0;
-  ws.forEach((w, k) => { const score = /\d/.test(w) ? 100 : w.replace(/[^\p{L}]/gu, "").length; if (score > bl) { bl = score; best = k; } });
-  if (best < 0 || ws.length < 3) return esc(t);
-  return ws.map((w, k) => (k === best ? `<mark>${esc(w)}</mark>` : esc(w))).join(" ");
+loadYT(); // warm up early so the first story starts fast
+function sizeFrame() { const f = $("#ytp"); if (!f) return; const W = innerWidth, H = innerHeight; const w = Math.max(W, H * 9 / 16); f.style.width = w + "px"; f.style.height = w * 16 / 9 + 140 + "px"; }
+async function openStory(n) {
+  sList = storyGroups().flat(); sIdx = n; $("#viewer").hidden = false; document.body.style.overflow = "hidden";
+  $("#vstage").innerHTML = `<img id="vthumb" alt="" referrerpolicy="no-referrer"><div id="ytp"></div>`;
+  paintStory();
+  await loadYT();
+  const s = sList[sIdx]; if (!s || $("#viewer").hidden) return;
+  YTP = new YT.Player("ytp", {
+    videoId: s.videoId,
+    playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0, fs: 0, disablekb: 1 },
+    events: { onReady: (e) => { sizeFrame(); e.target.mute(); if (S.sound) e.target.unMute(); e.target.playVideo(); }, onStateChange: onYT, onError: () => nextStory(1) },
+  });
+  sizeFrame();
 }
-function showStory() {
+function paintStory() {
   const s = sList[sIdx]; if (!s) return closeStory();
   S.seen[s.id] = 1; save("seen", S.seen);
-  const f = document.createElement("iframe");
-  f.allow = "autoplay; encrypted-media"; f.src = `https://www.youtube.com/embed/${s.videoId}?autoplay=1&mute=${S.sound ? 0 : 1}&playsinline=1&controls=0&loop=1&playlist=${s.videoId}&modestbranding=1&rel=0&enablejsapi=1&cc_load_policy=0&iv_load_policy=3&fs=0&disablekb=1`;
-  sizeFrame(f); $("#vstage").innerHTML = `<img src="${esc(s.thumb)}" alt="" referrerpolicy="no-referrer">`; $("#vstage").appendChild(f);
-  // progress = stories of this source
+  const th = $("#vthumb"); if (th) { th.style.opacity = 1; th.src = s.thumb; }
   const grp = sList.filter((x) => x.source === s.source), gi = grp.indexOf(s);
-  $("#vbar").style.setProperty("--dur", DUR + "ms");
-  $("#vbar").innerHTML = grp.map((_, k) => `<span class="${k < gi ? "d" : k === gi ? "a" : ""}"><i></i></span>`).join("");
+  $("#vbar").innerHTML = grp.map((_, k) => `<span class="${k < gi ? "d" : k === gi ? "cur" : ""}"><i></i></span>`).join("");
   $("#vhead").innerHTML = `${avatar(s.source)}<div class="nm"><b dir="auto">${esc(s.source)}</b><span>${ago(s.ts)} · ${esc(tName(s.topic))}</span></div>
     <div class="acts"><button data-v="sound" aria-label="sound">${I.sound(S.sound)}</button><button data-v="open" aria-label="open">${I.dots(22)}</button><button data-v="close" aria-label="close">${I.close()}</button></div>`;
-  const c = capText(s); let k = 0;
-  const label = s.breaking ? L().breaking : tName(s.topic).toUpperCase();
-  const put = () => { $("#vcap").innerHTML = `<div class="cap1">${esc(label)}</div><div class="cap2" dir="auto">${highlight(c.chunks[k % c.chunks.length])}</div>${c.sum && k >= c.chunks.length - 1 ? `<div class="cap3" dir="auto">${esc(c.sum)}</div>` : ""}`; k++; };
-  put(); clearInterval(capT); capT = setInterval(put, Math.max(2200, DUR / (c.chunks.length + 1)));
   $("#vbottom").innerHTML = `<div class="hint">${I.up()}<div>${esc(L().swipe)}</div></div>
     <div class="vrow"><button class="vwhy" data-v="why">${I.info(15)}${esc(L().why)}</button><div class="vbtns"><button data-v="like" class="${S.liked[s.id] ? "on" : ""}" aria-label="like">${I.heart(!!S.liked[s.id])}</button><button data-v="share" aria-label="share">${I.share()}</button></div></div>`;
   $("#vwhytext")?.remove();
-  clearTimeout(nextT); nextT = setTimeout(() => nextStory(1), DUR);
+  clearTimeout(failT); clearTimeout(endT);
+  failT = setTimeout(() => nextStory(1), 9000); // never get stuck on a video that won't load
+  // preload next thumbnail
+  const nx = sList[sIdx + 1]; if (nx) { const im = new Image(); im.referrerPolicy = "no-referrer"; im.src = nx.thumb; }
 }
-function nextStory(d) { sIdx += d; if (sIdx < 0) sIdx = 0; showStory(); }
-function closeStory() { clearInterval(capT); clearTimeout(nextT); $("#vstage").innerHTML = ""; $("#viewer").hidden = true; document.body.style.overflow = ""; renderStories(); }
-function openArticle(s) { window.open(s.articleUrl || s.url, "_blank", "noopener"); }
+function startBar(sec) {
+  const cur = $("#vbar .cur"); if (!cur) return;
+  cur.classList.remove("a"); void cur.offsetWidth; $("#vbar").style.setProperty("--dur", sec + "s"); cur.classList.add("a"); $("#vbar").classList.remove("paused");
+}
+function onYT(e) {
+  if (e.data === 1) { // playing
+    clearTimeout(failT); const th = $("#vthumb"); if (th) th.style.opacity = 0;
+    const dur = YTP.getDuration?.() || 30, cur = YTP.getCurrentTime?.() || 0, left = Math.max(2, Math.min(90, dur - cur));
+    if (!$("#vbar .cur.a")) startBar(left); else $("#vbar").classList.remove("paused");
+    clearTimeout(endT); endT = setTimeout(() => nextStory(1), (left + 1.5) * 1000);
+  } else if (e.data === 2 || e.data === 3) { $("#vbar").classList.add("paused"); clearTimeout(endT); }
+  else if (e.data === 0) nextStory(1);
+}
+function nextStory(d) {
+  sIdx += d; if (sIdx < 0) sIdx = 0;
+  if (sIdx >= sList.length) return closeStory();
+  paintStory();
+  const s = sList[sIdx]; if (YTP?.loadVideoById) { YTP.loadVideoById(s.videoId); if (S.sound) YTP.unMute(); else YTP.mute(); }
+}
+function nextGroup(d) {
+  const src = sList[sIdx]?.source; let k = sIdx;
+  if (d > 0) { while (k < sList.length && sList[k].source === src) k++; if (k >= sList.length) return closeStory(); }
+  else { while (k > 0 && sList[k - 1].source === src) k--; k--; if (k < 0) k = 0; const s2 = sList[k]?.source; while (k > 0 && sList[k - 1].source === s2) k--; }
+  sIdx = k - 0; nextStory(0);
+}
+function closeStory() { clearTimeout(failT); clearTimeout(endT); try { YTP?.destroy?.(); } catch {} YTP = null; $("#vstage").innerHTML = ""; $("#viewer").hidden = true; document.body.style.overflow = ""; renderStories(); }
+function openArticle(s) { if (s) window.open(s.articleUrl || s.url, "_blank", "noopener"); }
+function likeStory() { const s = sList[sIdx]; if (!s) return; S.liked[s.id] = 1; save("liked", S.liked); bump(s, 0.6); const lb = $("#viewer [data-v=like]"); if (lb) { lb.classList.add("on"); lb.innerHTML = I.heart(true); } navigator.vibrate?.(12); }
 $("#stories").onclick = (e) => { const s = e.target.closest(".st"); if (s) openStory(+s.dataset.n); };
 $("#viewer").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-v]"); if (!b) return; const s = sList[sIdx];
   const v = b.dataset.v;
   if (v === "close") return closeStory();
   if (v === "open") return openArticle(s);
-  if (v === "sound") { S.sound = !S.sound; const f = $("#vstage iframe"); f?.contentWindow.postMessage(JSON.stringify({ event: "command", func: S.sound ? "unMute" : "mute", args: [] }), "*"); b.innerHTML = I.sound(S.sound); return; }
-  if (v === "like") { S.liked[s.id] = 1; save("liked", S.liked); bump(s, 0.6); b.classList.add("on"); b.innerHTML = I.heart(true); return; }
+  if (v === "sound") { S.sound = !S.sound; if (YTP) S.sound ? YTP.unMute() : YTP.mute(); b.innerHTML = I.sound(S.sound); return; }
+  if (v === "like") return likeStory();
   if (v === "share") { try { if (navigator.share) await navigator.share({ title: s.title, url: s.url }); else { await navigator.clipboard.writeText(s.url); toast(L().copied); } } catch {} return; }
   if (v === "why") { const ex = $("#vwhytext"); if (ex) return ex.remove(); const d = document.createElement("div"); d.id = "vwhytext"; d.textContent = whyReasons(s); $("#viewer").appendChild(d); }
 });
-let y0 = 0, x0 = 0, lastVTap = 0;
-$("#vtap").addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; }, { passive: true });
-$("#vtap").addEventListener("touchend", (e) => {
-  const dy = e.changedTouches[0].clientY - y0, dx = e.changedTouches[0].clientX - x0;
+// gestures: tap left third = back, elsewhere = next (same physical sides in Hebrew and English, like Instagram);
+// hold = pause, swipe up = open article, swipe down = close, swipe sideways = next/previous channel, double-tap = like
+let y0 = 0, x0 = 0, t0 = 0, lastVTap = 0, tapT = null;
+const vt = $("#vtap");
+vt.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); holding = false; clearTimeout(holdT); holdT = setTimeout(() => { holding = true; YTP?.pauseVideo?.(); $("#vbar").classList.add("paused"); clearTimeout(endT); }, 260); }, { passive: true });
+vt.addEventListener("touchmove", (e) => { if (Math.abs(e.touches[0].clientY - y0) > 12 || Math.abs(e.touches[0].clientX - x0) > 12) clearTimeout(holdT); }, { passive: true });
+vt.addEventListener("touchend", (e) => {
+  clearTimeout(holdT);
+  if (holding) { holding = false; YTP?.playVideo?.(); return; }
+  const x = e.changedTouches[0].clientX, dy = e.changedTouches[0].clientY - y0, dx = x - x0;
   if (dy < -70 && Math.abs(dx) < 90) return openArticle(sList[sIdx]);
-  if (dy > 90) return closeStory();
-  if (Math.abs(dx) > 70) return nextStory(dx < 0 === (S.lang !== "he") ? 1 : -1);
-  if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
-    const now = Date.now(); if (now - lastVTap < 300) { const s = sList[sIdx]; S.liked[s.id] = 1; save("liked", S.liked); bump(s, 0.6); const lb = $('#viewer [data-v=like]'); if (lb) { lb.classList.add("on"); lb.innerHTML = I.heart(true); } navigator.vibrate?.(12); return; }
-    lastVTap = now;
-    const left = e.changedTouches[0].clientX < innerWidth / 3, right = e.changedTouches[0].clientX > innerWidth * 2 / 3;
-    if (left) nextStory(S.lang === "he" ? 1 : -1); else if (right) nextStory(S.lang === "he" ? -1 : 1);
+  if (dy > 90 && Math.abs(dx) < 90) return closeStory();
+  if (Math.abs(dx) > 70) return nextGroup(dx < 0 ? 1 : -1);
+  if (Math.abs(dx) < 14 && Math.abs(dy) < 14) {
+    const now = Date.now();
+    if (now - lastVTap < 280) { clearTimeout(tapT); lastVTap = 0; return likeStory(); }
+    lastVTap = now; const back = x < innerWidth / 3;
+    clearTimeout(tapT); tapT = setTimeout(() => nextStory(back ? -1 : 1), 220);
   }
+  e.preventDefault();
 });
-$("#vtap").addEventListener("click", (e) => { if (e.pointerType !== "mouse") return; nextStory(e.clientX < innerWidth / 2 ? (S.lang === "he" ? 1 : -1) : (S.lang === "he" ? -1 : 1)); });
-$("#vtap").addEventListener("wheel", (e) => { if (e.deltaY < -40) openArticle(sList[sIdx]); }, { passive: true });
-addEventListener("resize", () => { const f = $("#vstage iframe"); if (f) sizeFrame(f); });
-document.addEventListener("keydown", (e) => { if ($("#viewer").hidden) { if (e.key === "Escape") { closeSheet(); openDrawer(false); } return; } if (e.key === "Escape") closeStory(); if (e.key === "ArrowRight") nextStory(1); if (e.key === "ArrowLeft") nextStory(-1); if (e.key === "ArrowUp") openArticle(sList[sIdx]); });
+vt.addEventListener("click", (e) => { if (e.pointerType === "touch" || e.detail === 0) return; nextStory(e.clientX < innerWidth / 3 ? -1 : 1); });
+vt.addEventListener("wheel", (e) => { if (e.deltaY < -40) openArticle(sList[sIdx]); }, { passive: true });
+addEventListener("resize", sizeFrame);
+document.addEventListener("keydown", (e) => { if ($("#viewer").hidden) { if (e.key === "Escape") { closeSheet(); openDrawer(false); } return; } if (e.key === "Escape") closeStory(); if (e.key === "ArrowRight") nextStory(1); if (e.key === "ArrowLeft") nextStory(-1); if (e.key === "ArrowUp") openArticle(sList[sIdx]); if (e.key === " ") { const p = YTP?.getPlayerState?.() === 1; p ? YTP.pauseVideo() : YTP?.playVideo(); } });
 
 /* ---------------- scroll behaviour ---------------- */
 let ly = 0;
@@ -489,14 +579,32 @@ addEventListener("scroll", () => {
   else if (up || y < 60) ["#dock", "#top", "#chips"].forEach((s) => $(s).classList.remove("hide"));
   ly = y;
 }, { passive: true });
-new IntersectionObserver(async (en) => { if (en[0].isIntersecting && view === "home" && !busy && !done) { await fetchPage(false); render(); } }, { rootMargin: "900px" }).observe($("#sentinel"));
-let py = 0, pulling = false;
-addEventListener("touchstart", (e) => { if (scrollY <= 0 && $("#viewer").hidden && $("#sheetWrap").hidden) { py = e.touches[0].clientY; pulling = true; } }, { passive: true });
-addEventListener("touchmove", (e) => { if (pulling) $("#ptr").style.height = Math.min(64, Math.max(0, (e.touches[0].clientY - py) / 2.2)) + "px"; }, { passive: true });
-addEventListener("touchend", async () => { if (!pulling) return; pulling = false; const h = parseInt($("#ptr").style.height) || 0; if (h > 44) { $("#ptr").style.height = "44px"; await Promise.all([fetchPage(true), fetchStories()]); render(); renderStories(); } $("#ptr").style.height = "0"; });
+new IntersectionObserver((en) => { if (en[0].isIntersecting && view === "home") more(); }, { rootMargin: "1400px" }).observe($("#sentinel"));
+setInterval(() => { if (view === "home" && $("#viewer").hidden && document.documentElement.scrollHeight - scrollY - innerHeight < 1600) more(); }, 1500);
+
+/* pull to refresh (own gesture; Chrome's native reload is disabled via overscroll-behavior) */
+const PTR_MAX = 120, PTR_GO = 72; let py = 0, pd = 0, pulling = false, refreshing = false;
+const ptr = $("#ptr");
+function ptrSet(dist) { const k = Math.min(1, dist / PTR_GO); ptr.style.transform = `translate(-50%, ${Math.min(PTR_MAX, dist) - 56}px)`; ptr.style.opacity = Math.min(1, dist / 30); ptr.querySelector("svg").style.transform = `rotate(${k * 300}deg)`; ptr.classList.toggle("ready", dist >= PTR_GO); }
+addEventListener("touchstart", (e) => { if (refreshing || scrollY > 0 || !$("#viewer").hidden || !$("#sheetWrap").hidden || $("#drawer").classList.contains("open") || (document.getElementById("lesson") && !document.getElementById("lesson").hidden)) return; py = e.touches[0].clientY; pd = 0; pulling = true; ptr.classList.remove("spin", "back"); }, { passive: true });
+addEventListener("touchmove", (e) => { if (!pulling) return; const d = e.touches[0].clientY - py; if (d <= 0 || scrollY > 0) { pd = 0; ptrSet(0); return; } pd = d * 0.55; ptrSet(pd); }, { passive: true });
+addEventListener("touchend", async () => {
+  if (!pulling) return; pulling = false;
+  if (pd < PTR_GO) { ptr.classList.add("back"); ptrSet(0); return; }
+  refreshing = true; ptr.classList.add("spin"); ptr.style.transform = `translate(-50%, ${PTR_GO - 40}px)`;
+  navigator.vibrate?.(8);
+  await refreshAll();
+  ptr.classList.remove("spin"); ptr.classList.add("back"); ptrSet(0); refreshing = false;
+});
+async function refreshAll() {
+  await Promise.all([fetchPage(true), fetchStories()]);
+  render(); renderStories(); window.scrollTo({ top: 0 });
+}
 
 /* ---------------- boot ---------------- */
+const learnCtx = { load, save, lang: () => S.lang, toast, icon: (n) => (I[n] ? I[n]() : ""), refresh: () => { renderChrome(); if (view === "learn") render(); } };
+initLearn(learnCtx);
 renderChrome(); render(); renderStories();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/firebase-messaging-sw.js").catch(() => {});
-(async () => { await Promise.all([fetchPage(true), fetchStories()]); render(); renderStories(); })();
-setInterval(async () => { if (!document.hidden && view === "home" && scrollY < 50 && $("#sheetWrap").hidden && $("#viewer").hidden) { await fetchPage(true); render(); } }, 120000);
+(async () => { await Promise.all([fetchPage(true), fetchStories(), fetchSources()]); if (view === "home") render(); renderStories(); })();
+setInterval(async () => { if (!document.hidden && view === "home" && scrollY < 50 && $("#sheetWrap").hidden && $("#viewer").hidden) { await Promise.all([fetchPage(true), fetchStories()]); render(); renderStories(); } }, 180000);

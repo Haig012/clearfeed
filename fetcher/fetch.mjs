@@ -55,7 +55,7 @@ async function readRss(s) {
     const link = typeof it.link === "object" ? (arr(it.link).find((l) => l["@_rel"] !== "self")?.["@_href"] ?? "") : txt(it.link);
     const title = strip(it.title);
     const date = new Date(txt(it.pubDate) || txt(it.published) || txt(it.updated) || Date.now());
-    return { title, url: decode(link.trim()), summary: strip(it.description || it.summary || it["content:encoded"]).slice(0, 300), image: (pickImage(it) || "").replace(/&amp;/g, "&") || null, ts: isNaN(date) ? Date.now() : date.getTime(), source: s.name, lang: s.lang, topic: s.topic };
+    const o = { title, url: decode(link.trim()), summary: strip(it.description || it.summary || it["content:encoded"]).slice(0, 300), image: (pickImage(it) || "").replace(/&amp;/g, "&") || null, ts: isNaN(date) ? Date.now() : date.getTime(), source: s.name, lang: s.lang, topic: s.topic }; o.topic = classify(o, s); return o;
   }).filter((x) => x.title && x.url);
 }
 
@@ -68,13 +68,15 @@ async function channelId(handle) {
 async function isShort(vid) {
   try { const r = await get(`https://www.youtube.com/shorts/${vid}`, 8000, { redirect: "manual" }); return r.status === 200; } catch { return false; }
 }
-async function readShorts(s) {
+async function readShorts(s, cache = {}) {
   const cid = s.channelId || await channelId(s.handle); if (!cid) throw new Error("no channel id");
   const r = await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${cid}`); if (!r.ok) throw new Error("HTTP " + r.status);
   const entries = arr(xml.parse(await r.text())?.feed?.entry).slice(0, 15);
   const out = [];
   for (const e of entries) {
-    const vid = e["yt:videoId"]; if (!vid || !(await isShort(vid))) continue;
+    const vid = e["yt:videoId"]; if (!vid) continue;
+    if (cache[vid] === undefined) cache[vid] = (await isShort(vid)) ? 1 : 0; else continue; // already handled earlier
+    if (!cache[vid]) continue;
     out.push({ cid, videoId: vid, title: strip(e.title), summary: strip(e["media:group"]?.["media:description"]).slice(0, 200), thumb: `https://i.ytimg.com/vi/${vid}/hq720.jpg`, ts: new Date(e.published).getTime(), source: s.name, lang: s.lang, topic: s.topic, url: `https://www.youtube.com/shorts/${vid}` });
   }
   return out;
@@ -91,28 +93,48 @@ function captions(title, summary) {
 }
 
 // ---- dedupe / scoring ----
+function classify(f, src) {
+  if (!src.general) return src.topic;
+  const t = (f.title + " " + (f.summary || "").slice(0, 120)).toLowerCase(); let best = null, bs = 0;
+  for (const [tp, words] of Object.entries(SRC.topicWords || {})) { const n = words.reduce((a, w) => a + (t.includes(w.toLowerCase()) ? 1 : 0), 0); if (n > bs) { bs = n; best = tp; } }
+  return best || src.topic;
+}
+const HEPRE = /^[והבלמשכ](?=[\u05D0-\u05EA]{3,})/;
 const STOP = new Set("the a an of to in on for and or is are was were at by with from as that this it its את של על עם אל זה זו הוא היא אבל או גם כי לא".split(" "));
-const toks = (t) => new Set(t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)));
+const toks = (t) => new Set(t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).map((w) => w.replace(HEPRE, "")).filter((w) => w.length > 2 && !STOP.has(w)));
 const jacc = (a, b) => { let i = 0; for (const x of a) if (b.has(x)) i++; return i / (a.size + b.size - i || 1); };
 const isBreaking = (t) => SRC.breakingWords.some((w) => t.toLowerCase().includes(w));
 
+const STATE = process.env.STATE_FILE || ".state/state.json";
+function loadState() { try { return JSON.parse(fs.readFileSync(STATE, "utf8")); } catch { return null; } }
+function saveState(s) { fs.mkdirSync(STATE.replace(/\/[^/]+$/, ""), { recursive: true }); fs.writeFileSync(STATE, JSON.stringify(s)); }
+async function commitAll(ops) { for (let i = 0; i < ops.length; i += 400) { const b = db.batch(); ops.slice(i, i + 400).forEach((f) => f(b)); await b.commit(); } }
+
 async function main() {
   const since = Date.now() - 48 * 3600e3;
-  const existingSnap = await db.collection("items").where("ts", ">", since).get();
-  const existing = existingSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  const byUrl = new Set(existing.flatMap((e) => [e.url, ...(e.alt || []).map((a) => a.url)]));
-  const clusters = existing.map((e) => ({ ...e, _t: toks(e.title), _new: false, _dirty: !!e.breaking !== isBreaking(e.title) }));
-
-  let fresh = [];
-  for (const s of SRC.rss) {
-    try { const it = await readRss(s); log("OK", s.name, it.length); fresh.push(...it); } catch (e) { log("FAIL", s.name, e.message); }
+  let state = loadState();
+  if (!state?.clusters) { // cache miss → one-time bootstrap from Firestore
+    const snap = await db.collection("items").where("ts", ">", since).get();
+    state = { clusters: snap.docs.map((d) => ({ id: d.id, ...d.data() })), yt: state?.yt || {}, run: 0 };
+    log("bootstrapped state from Firestore", state.clusters.length);
   }
-  fresh = fresh.filter((x) => !byUrl.has(x.url) && x.ts > since).sort((a, b) => b.ts - a.ts);
+  state.run = (state.run || 0) + 1;
+  const existing = state.clusters.filter((e) => e.ts > since);
+  const byUrl = new Set(existing.flatMap((e) => [e.url, ...(e.alt || []).map((a) => a.url)]));
+  const clusters = existing.map((e) => ({ ...e, _t: toks(e.title), _new: false, _dirty: false }));
+
+  let fresh = []; const seenSrc = new Map();
+  for (const s of SRC.rss) {
+    seenSrc.set(s.name, { name: s.name, lang: s.lang, type: "rss" });
+    try { const it = await readRss(s); log("OK", s.name, s.topic, it.length); fresh.push(...it); } catch (e) { log("FAIL", s.name, s.url, e.message); }
+  }
+  const dedupUrl = new Set();
+  fresh = fresh.filter((x) => !byUrl.has(x.url) && x.ts > since && !dedupUrl.has(x.url) && dedupUrl.add(x.url)).sort((a, b) => b.ts - a.ts);
 
   const newBreaking = [];
   for (const f of fresh) {
     const t = toks(f.title);
-    const hit = clusters.find((c) => c.lang === f.lang && jacc(c._t, t) >= 0.55);
+    const hit = clusters.find((c) => c.lang === f.lang && jacc(c._t, t) >= 0.5);
     if (hit) {
       if (hit.source !== f.source && !(hit.alt || []).some((a) => a.source === f.source)) {
         hit.alt = [...(hit.alt || []), { source: f.source, url: f.url }]; hit._dirty = true;
@@ -121,40 +143,48 @@ async function main() {
     } else clusters.push({ id: id(f.url), ...f, alt: [], _t: t, _new: true, _dirty: true });
   }
 
-  let ogBudget = 25;
+  let ogBudget = 40;
   for (const c of clusters.filter((c) => c._new && !c.image && ogBudget-- > 0)) c.image = await ogImage(c.url);
 
-  const batch = db.batch(); let n = 0;
+  const ops = [];
   for (const c of clusters.filter((c) => c._dirty)) {
     const imp = Math.min(10, 1 + (c.alt?.length || 0) * 2 + (isBreaking(c.title) ? 4 : 0));
     const doc = { title: c.title, url: c.url, summary: c.summary || "", image: c.image || null, ts: c.ts, source: c.source, lang: c.lang, topic: c.topic, alt: c.alt || [], importance: imp, breaking: isBreaking(c.title) };
-    batch.set(db.collection("items").doc(c.id), doc, { merge: true }); n++;
+    Object.assign(c, doc);
+    ops.push((b) => b.set(db.collection("items").doc(c.id), doc, { merge: true }));
     if (c._new && doc.breaking && Date.now() - c.ts < 3 * 3600e3) newBreaking.push({ id: c.id, ...doc });
-    if (n >= 450) break;
   }
-  if (n) await batch.commit();
-  log("items written", n);
+  await commitAll(ops);
+  log("items written", ops.length);
 
-  // stories
-  const sb = db.batch(); let sn = 0;
+  // stories (only new videos are written; short/not-short results are cached in state)
+  const sops = [];
   for (const s of SRC.youtube) {
+    seenSrc.set(s.name, { name: s.name, lang: s.lang, type: "yt" });
     try {
-      const vids = await readShorts(s); log("OK shorts", s.name, vids.length);
-      for (const v of vids) { sb.set(db.collection("stories").doc(v.videoId), { ...v, captions: captions(v.title, v.summary) }, { merge: true }); sn++; }
+      const vids = await readShorts(s, state.yt); log("OK shorts", s.name, vids.length);
+      for (const v of vids) sops.push((b) => b.set(db.collection("stories").doc(v.videoId), v, { merge: true }));
     } catch (e) { log("FAIL shorts", s.name, e.message); }
   }
-  if (sn) await sb.commit();
-  // drop stories from channels not in the configured list (e.g. mis-resolved handles)
-  const okCids = new Set(SRC.youtube.map((y) => y.channelId).filter(Boolean));
-  const allS = await db.collection("stories").get();
-  const bad = allS.docs.filter((d) => !okCids.has(d.data().cid));
-  if (bad.length) { const db2 = db.batch(); bad.slice(0, 400).forEach((d) => db2.delete(d.ref)); await db2.commit(); log("removed stray stories", bad.length); }
+  await commitAll(sops);
+  log("stories written", sops.length);
 
-  // cleanup > 7 days
-  const old = await db.collection("items").where("ts", "<", Date.now() - 7 * 86400e3).limit(200).get();
-  const oldS = await db.collection("stories").where("ts", "<", Date.now() - 7 * 86400e3).limit(100).get();
-  const cb = db.batch(); old.docs.concat(oldS.docs).forEach((d) => cb.delete(d.ref)); await cb.commit();
+  // published source list for the app's "sources" menu
+  if (state.run % 12 === 1) await db.collection("meta").doc("sources").set({ list: [...seenSrc.values()], updated: Date.now() });
 
+  // housekeeping, once an hour
+  if (state.run % 6 === 1) {
+    const okCids = new Set(SRC.youtube.map((y) => y.channelId).filter(Boolean));
+    const allS = await db.collection("stories").get();
+    const bad = allS.docs.filter((d) => !okCids.has(d.data().cid) || d.data().ts < Date.now() - 7 * 86400e3);
+    const old = await db.collection("items").where("ts", "<", Date.now() - 7 * 86400e3).limit(400).get();
+    await commitAll([...bad, ...old.docs].map((d) => (b) => b.delete(d.ref)));
+    log("housekeeping removed", bad.length + old.size);
+  }
+
+  state.clusters = clusters.filter((c) => c.ts > since).map(({ _t, _new, _dirty, ...r }) => r);
+  const ytKeys = Object.keys(state.yt); if (ytKeys.length > 4000) ytKeys.slice(0, ytKeys.length - 3000).forEach((k) => delete state.yt[k]);
+  saveState(state);
   await push(newBreaking.slice(0, 3));
 }
 
