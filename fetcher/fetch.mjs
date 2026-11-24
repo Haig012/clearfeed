@@ -38,11 +38,80 @@ function pickImage(it) {
   return mm ? mm[1] : null;
 }
 
+
+/* ---------------- images: every item gets a real photo ---------------- */
+async function pmap(arr, n, fn) { let i = 0; await Promise.all([...Array(Math.min(n, arr.length))].map(async () => { while (i < arr.length) { const k = i++; await fn(arr[k]); } })); }
+const BADNAME = /logo|placeholder|default|blank|avatar|icon|sprite|spacer|1x1|pixel|share[-_]?image|og[-_]default|fallback/i;
+const isBadImg = (u, state) => !u || !/^https?:/.test(u) || BADNAME.test(u.split("?")[0]) || (state.badImg || {})[u];
+async function wjson(url) { try { const r = await get1(url, BOT, 10000); return r.ok ? await r.json() : null; } catch { return null; } }
+function keywords(title, lang) {
+  const words = title.replace(/[“”"״׳'`:,.;!?()\[\]|–—\-]/g, " ").split(/\s+/).filter(Boolean);
+  const clean = words.map((w) => (lang === "he" ? w.replace(HEPRE, "") : w)).filter((w) => w.length > 2 && !STOP.has(w.toLowerCase()) && !/^\d+$/.test(w));
+  if (lang === "en") { const proper = clean.filter((w, k) => k > 0 && /^[A-Z]/.test(w)); if (proper.length) return [...new Set([...proper, ...clean])].slice(0, 5); }
+  return [...clean].sort((a, b) => b.length - a.length).slice(0, 5);
+}
+const BADPAGE = /flag|coat[_ ]of[_ ]arms|emblem|logo|seal[_ ]of|map|locator|\.svg/i;
+async function wikiImage(title, lang) {
+  const kw = keywords(title, lang); if (!kw.length) return null;
+  const host = lang === "he" ? "he.wikipedia.org" : "en.wikipedia.org";
+  for (const q of [kw.slice(0, 3).join(" "), kw.slice(0, 2).join(" "), kw[0]]) {
+    if (!q) continue;
+    const j = await wjson(`https://${host}/w/api.php?action=query&format=json&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=4&prop=pageimages&piprop=thumbnail|name&pithumbsize=900`);
+    const pages = Object.values(j?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+    for (const pg of pages) { const t = pg.thumbnail; if (t?.source && t.width >= 300 && !BADPAGE.test(pg.pageimage || "") && !BADPAGE.test(t.source)) return t.source; }
+  }
+  return null;
+}
+const POOLQ = {
+  israel: ["Jerusalem Old City", "Tel Aviv skyline", "Knesset building", "Haifa bay"],
+  world: ["United Nations General Assembly hall", "city street crowd", "airport terminal travelers", "European Parliament"],
+  markets: ["stock exchange trading floor", "Tel Aviv Stock Exchange", "banknotes money", "shopping supermarket"],
+  politics: ["Knesset plenum", "parliament chamber", "press conference microphones", "ballot box election"],
+  tech: ["data center servers", "circuit board macro", "smartphone in hand", "programmer laptop"],
+  science: ["laboratory scientist", "telescope observatory night", "microscope laboratory", "space shuttle launch"],
+  sports: ["football stadium crowd", "basketball game arena", "soccer match players", "tennis match"],
+};
+async function buildPool(state) {
+  if (state.pool && Date.now() - (state.poolTs || 0) < 7 * 864e5) return;
+  const pool = {};
+  for (const [tp, qs] of Object.entries(POOLQ)) {
+    pool[tp] = [];
+    for (const q of qs) {
+      const j = await wjson(`https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=${encodeURIComponent(q + " filetype:bitmap")}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1000`);
+      for (const pg of Object.values(j?.query?.pages || {})) { const ii = pg.imageinfo?.[0]; if (ii?.thumburl && ii.mime === "image/jpeg" && ii.width >= 900 && ii.height < ii.width * 1.1 && !BADPAGE.test(pg.title)) pool[tp].push(ii.thumburl); }
+    }
+    pool[tp] = [...new Set(pool[tp])].slice(0, 40);
+    log("pool", tp, pool[tp].length);
+  }
+  if (Object.values(pool).some((a) => a.length)) { state.pool = pool; state.poolTs = Date.now(); }
+}
+const poolPick = (state, topic, key) => { const a = state.pool?.[topic]?.length ? state.pool[topic] : state.pool?.world || []; if (!a.length) return null; let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0; return a[Math.abs(h) % a.length]; };
+
+async function resolveImages(clusters, state) {
+  state.badImg = state.badImg || {};
+  // a photo reused by 3+ different stories is a logo/placeholder
+  const cnt = {}; clusters.forEach((c) => c.image && (cnt[c.image] = (cnt[c.image] || 0) + 1));
+  for (const [u, n] of Object.entries(cnt)) if (n >= 3) state.badImg[u] = 1;
+  const need = clusters.filter((c) => isBadImg(c.image, state) || (c.imgSrc === "pool" && !c.wikiTried)).sort((a, b) => b.ts - a.ts);
+  const work = need.slice(0, 160); let og = 0, alt = 0, wiki = 0, pool = 0;
+  await pmap(work, 8, async (c) => {
+    const old = c.image; let img = null, src = null;
+    if (!c.ogTried) { c.ogTried = 1; const o = await ogImage(c.url); if (o && !isBadImg(o, state) && !(cnt[o] >= 2)) { img = o; src = "og"; og++; } }
+    if (!img) for (const a of c.alt || []) { const o = await ogImage(a.url); if (o && !isBadImg(o, state)) { img = o; src = "alt"; alt++; break; } }
+    if (!img && !c.wikiTried) { c.wikiTried = 1; const w = await wikiImage(c.title, c.lang); if (w) { img = w; src = "wiki"; wiki++; } }
+    if (!img && isBadImg(old, state)) { img = poolPick(state, c.topic, c.id); src = "pool"; if (img) pool++; }
+    if (img && img !== old) { c.image = img; c.imgSrc = src; c._dirty = true; }
+  });
+  // every item also carries a backup photo in case its own image fails to load in the browser
+  for (const c of clusters) { const fb = poolPick(state, c.topic, c.id + "fb"); if (fb && c.fb !== fb) { c.fb = fb; c._dirty = true; } }
+  log("images", { need: need.length, og, alt, wiki, pool });
+}
+
 async function ogImage(url) {
   try {
     const r = await get(url, 8000); if (!r.ok) return null;
     const h = (await r.text()).slice(0, 120000);
-    const m = h.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+    const m = h.match(/<meta[^>]+property=["']og:image(?::url)?["'][^>]+content=["']([^"']+)["']/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) || h.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
     return m ? m[1].replace(/&amp;/g, "&") : null;
   } catch { return null; }
 }
@@ -143,13 +212,13 @@ async function main() {
     } else clusters.push({ id: id(f.url), ...f, alt: [], _t: t, _new: true, _dirty: true });
   }
 
-  let ogBudget = 40;
-  for (const c of clusters.filter((c) => c._new && !c.image && ogBudget-- > 0)) c.image = await ogImage(c.url);
+  await buildPool(state);
+  await resolveImages(clusters, state);
 
   const ops = [];
   for (const c of clusters.filter((c) => c._dirty)) {
     const imp = Math.min(10, 1 + (c.alt?.length || 0) * 2 + (isBreaking(c.title) ? 4 : 0));
-    const doc = { title: c.title, url: c.url, summary: c.summary || "", image: c.image || null, ts: c.ts, source: c.source, lang: c.lang, topic: c.topic, alt: c.alt || [], importance: imp, breaking: isBreaking(c.title) };
+    const doc = { title: c.title, url: c.url, summary: c.summary || "", image: c.image || null, fb: c.fb || null, ts: c.ts, source: c.source, lang: c.lang, topic: c.topic, alt: c.alt || [], importance: imp, breaking: isBreaking(c.title) };
     Object.assign(c, doc);
     ops.push((b) => b.set(db.collection("items").doc(c.id), doc, { merge: true }));
     if (c._new && doc.breaking && Date.now() - c.ts < 3 * 3600e3) newBreaking.push({ id: c.id, ...doc });

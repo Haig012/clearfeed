@@ -105,8 +105,8 @@ const pill = (tp) => { const c = TC[tp] || TC.world; return `<span class="tpill"
 const tColor = (tp) => { const c = TC[tp] || TC.world; return S.dark ? c[3] : c[1]; };
 const ago = (ts) => { const a = L().ago, m = Math.max(1, (Date.now() - ts) / 60000 | 0); return m < 60 ? `${m} ${a.m}` : m < 1440 ? `${m / 60 | 0} ${a.h}` : `${m / 1440 | 0} ${a.d}`; };
 const ph = (tp) => { const c = TC[tp] || TC.world; return `<div class="ph" style="width:100%;height:100%;background:linear-gradient(135deg,${c[4]},${c[4]}99);color:#fff">${(I["t_" + tp] || I.t_world)()}</div>`; };
-const img = (i, cls = "") => i.image ? `<img class="${cls}" loading="lazy" decoding="async" src="${esc(i.image)}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=window.__ph('${i.topic}')">` : ph(i.topic);
-window.__ph = ph;
+const img = (i, cls = "") => `<img class="${cls}" loading="lazy" decoding="async" src="${esc(i.image || i.fb || "")}" data-fb="${esc(i.fb && i.fb !== i.image ? i.fb : "")}" alt="" referrerpolicy="no-referrer" onerror="window.__imgFail(this)">`;
+window.__imgFail = (el) => { const fb = el.dataset.fb; if (fb) { el.dataset.fb = ""; el.src = fb; return; } const card = el.closest("[data-id]"); if (card) card.remove(); };
 
 function toast(m) { const e = $("#toast"); e.textContent = m; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 1900); }
 
@@ -121,7 +121,7 @@ async function fetchPage1(reset) {
     const snap = await getDocs(cursor ? query(...base, startAfter(cursor), limit(60)) : query(...base, limit(60)));
     done = snap.size < 60;
     if (snap.size) cursor = snap.docs[snap.docs.length - 1];
-    const got = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const got = snap.docs.map((d) => ({ id: d.id, ...d.data() })).map((i) => (i.image || !i.fb ? i : { ...i, image: i.fb }));
     if (reset) { const ids = new Set(got.map((g) => g.id)); items = got.concat(items.filter((i) => !ids.has(i.id) && Date.now() - i.ts < 7 * 864e5)); }
     else { const ids = new Set(items.map((i) => i.id)); items = items.concat(got.filter((g) => !ids.has(g.id))); }
     cleanImages();
@@ -129,8 +129,8 @@ async function fetchPage1(reset) {
   } catch (e) { console.warn(e); }
   busy = false;
 }
-// a picture shared by many articles of a site is a logo/placeholder, not a real photo
-function cleanImages() { const n = {}; items.forEach((i) => i.image && (n[i.image] = (n[i.image] || 0) + 1)); items.forEach((i) => { if (i.image && n[i.image] >= 3) i.image = null; }); }
+// the fetcher gives every story a real photo plus a backup photo (fb); use the backup if the main one is missing
+function cleanImages() { items.forEach((i) => { if (!i.image && i.fb) i.image = i.fb; }); }
 let SOURCES = load("sources", null);
 async function fetchSources() { try { const s = await getDocs(query(collection(db, "meta"), limit(5))); const d = s.docs.find((x) => x.id === "sources"); if (d) { SOURCES = d.data(); save("sources", SOURCES); } } catch (e) { console.warn(e); } }
 async function fetchStories() {
@@ -142,7 +142,7 @@ const textOf = (i) => (i.title + " " + (i.summary || "")).toLowerCase();
 // Hebrew mode: everything in Hebrew, except world news which may be in English
 const langOk = (x) => S.lang !== "he" || x.lang === "he" || x.topic === "world";
 function visible(i) {
-  if (S.hidden[i.id] || !langOk(i)) return false;
+  if (S.hidden[i.id] || !langOk(i) || !(i.image || i.fb)) return false; // no photo → not shown (the fetcher fills photos in within minutes)
   if (S.muteTopic[i.topic] > Date.now() || S.muteSrc[i.source]) return false;
   const h = textOf(i);
   if (S.neg.some((k) => k && h.includes(k.toLowerCase()))) return false;
@@ -239,8 +239,7 @@ function appendChunk(n) {
     if (pos % 9 === 5) { const g = take((x) => x.topic === i.topic && x.image && x.id !== i.id, 5); if (g.length >= 2) { const grp = [i.image ? i : null, ...g].filter(Boolean); grp.forEach(mark); html += carousel(grp, i.topic); continue; } }
     if (pos % 11 === 8 && i.image) { const g = take((x) => x.topic === i.topic && x.image && x.id !== i.id, 2); if (g.length === 2) { const grp = [i, ...g]; grp.forEach(mark); html += grid(grp, i.topic); continue; } }
     mark(i);
-    if (!i.image) html += illusCard(i);
-    else if (pos % 3 === 0 || (i.importance || 1) >= 3) html += stdCard(i);
+    if (pos % 3 === 0 || (i.importance || 1) >= 3) html += stdCard(i);
     else html += compactCard(i);
   }
   if (recent.length > 400) recent = recent.slice(-200);
