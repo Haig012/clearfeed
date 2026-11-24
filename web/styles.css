@@ -480,3 +480,30 @@ body.dark .qk{color:#C4B5FD}
 .srcrow .l span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srcrow .l svg{color:#E11D48;flex:none}
 .srcrow .lg{flex:none;font-size:11px;font-weight:700;color:var(--mut);background:var(--chip);border-radius:8px;padding:2px 6px}
+
+/* ================= FACTS (Facts artboard) ================= */
+body.facts-mode #chips{display:none}
+html:has(body.facts-mode){scroll-snap-type:y proximity}
+.flist{display:flex;flex-direction:column;gap:12px}
+.fcard{position:relative;scroll-snap-align:start;scroll-margin-top:68px;min-height:calc(100dvh - 84px);background:var(--fbg,#FFD23F);color:#1F1A00;border-radius:28px;padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px;overflow:hidden;animation:fin .35s both}
+.ftop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ftag{height:30px;padding:0 14px;border-radius:15px;background:#1F1A00;color:var(--fbg,#FFD23F);font-size:13px;font-weight:800;letter-spacing:.8px;display:flex;align-items:center}
+.fcard[style*="#FFFFFF"] .ftag{color:#fff}
+.fdyk{font-size:14px;font-weight:600;opacity:.8}
+.ftext{font-weight:900;line-height:1.08;letter-spacing:-1px}
+.fsub{font-size:15px;line-height:1.45;opacity:.85;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.fimg{flex:1;min-height:180px;max-height:42vh;border-radius:22px;overflow:hidden;background:rgba(31,26,0,.08)}
+.fimg img{width:100%;height:100%;object-fit:cover;display:block}
+.fsrc{font-size:13px;font-weight:600;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow{display:flex;gap:8px;align-items:center}
+.fdeep{flex:1;height:56px;border-radius:28px;background:#1F1A00;color:var(--fbg,#FFD23F);font-size:17px;font-weight:800}
+.fcard[style*="#FFFFFF"] .fdeep{color:#fff}
+.fbtn{width:52px;height:52px;border-radius:26px;background:rgba(31,26,0,.1);color:#1F1A00;display:flex;align-items:center;justify-content:center;flex:none}
+.fbtn.on{color:#E11D48}
+.fcard[style*="#FFFFFF"]{box-shadow:var(--shadow);border:1px solid #E5E7EB}
+body.dark .fcard[style*="#FFFFFF"]{--fbg:#F3F4F6!important}
+.fcard .heart{z-index:4}
+.fdeepimg{height:220px;border-radius:18px;overflow:hidden;margin-top:4px}
+.fdeepimg img{width:100%;height:100%;object-fit:cover}
+.fextract{font-size:16px;line-height:1.6;color:var(--tx)}
+a.fread{flex:1;height:48px;border-radius:24px;background:#312E81;color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none}

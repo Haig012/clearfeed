@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getFirestore, collection, query, orderBy, limit, startAfter, getDocs, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { renderLearn, dueCount, initLearn } from "./learn.js?v=6";
+import { renderFacts } from "./facts.js?v=1";
 
 const CFG = {apiKey:"AIzaSyCzPn1qcA3LIbDjEdNYV2lRB5K6bZ7MwrI",authDomain:"clearfeed-hai.firebaseapp.com",projectId:"clearfeed-hai",storageBucket:"clearfeed-hai.firebasestorage.app",messagingSenderId:"589310998288",appId:"1:589310998288:web:2a7c2839043943fff89795"};
 const VAPID = "BEFanTHREbH8NGxXRSytSU00QY9ZALuN-nIFSMNhRaBXG4AcO0bsObR2K4UAiaoSJN7yecCVi2OeokN1b0Zc9Q0";
@@ -221,11 +222,14 @@ function rankSeq(list) { return list.sort((a, b) => score(b) - score(a)); }
 function render() {
   const root = $("#list"); root.onclick = null;
   if (view === "saved") {
+    document.body.classList.remove("facts-mode");
     const s = Object.values(S.saved).sort((a, b) => b.ts - a.ts);
     root.innerHTML = s.length ? s.map(stdCard).join("") : empty(I.saved(40), L().savedEmpty); return;
   }
+  document.body.classList.remove("facts-mode");
   if (view === "learn") { renderLearn(root, learnCtx); return; }
-  if (view === "facts") { root.innerHTML = empty(I.facts(40), L().soonFacts); return; }
+  document.body.classList.toggle("facts-mode", view === "facts");
+  if (view === "facts") { renderFacts(root, factsCtx); return; }
   jitter = {}; seq = rankSeq(items.filter(visible)); seqPos = 0; posN = 0; used = new Set(); recent = [];
   root.innerHTML = "";
   if (!seq.length) { root.innerHTML = empty(I.search(), busy ? "…" : L().nothing); if (!done) more(); return; }
@@ -611,7 +615,7 @@ async function refreshAll() {
 }
 
 /* ---------------- auto-update ---------------- */
-const APP_V = "2026-11-24c";
+const APP_V = "2026-11-24d";
 async function checkUpdate() {
   try { const r = await fetch("/version.json?t=" + Date.now(), { cache: "no-store" }); const v = (await r.json()).v;
     if (v && v !== APP_V && !sessionStorage.getItem("cf_upd_" + v)) { sessionStorage.setItem("cf_upd_" + v, 1); const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); for (const k of await caches.keys()) await caches.delete(k); location.reload(); }
@@ -621,6 +625,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) chec
 setInterval(checkUpdate, 5 * 60e3); checkUpdate();
 
 /* ---------------- boot ---------------- */
+const factsCtx = { load, save, lang: () => S.lang, toast, openSheet, isActive: () => view === "facts", icon: (n, ...a) => (I[n] ? I[n](...a) : ""), saveItem: (o) => { S.saved[o.id] = o; save("saved", S.saved); } };
 const learnCtx = { load, save, lang: () => S.lang, toast, icon: (n) => (I[n] ? I[n]() : ""), refresh: () => { renderChrome(); if (view === "learn") render(); } };
 initLearn(learnCtx);
 renderChrome(); render(); renderStories();
