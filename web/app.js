@@ -111,20 +111,26 @@ window.__ph = ph;
 function toast(m) { const e = $("#toast"); e.textContent = m; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 1900); }
 
 /* ---------------- data ---------------- */
-async function fetchPage(reset) {
-  if (busy || (done && !reset)) return; busy = true;
+let fetchChain = Promise.resolve();
+function fetchPage(reset) { const run = fetchChain.then(() => fetchPage1(reset)); fetchChain = run.catch(() => {}); return run; } // serialized: no races between refresh and paging
+async function fetchPage1(reset) {
+  if (done && !reset) return; busy = true;
   try {
     if (reset) { cursor = null; done = false; }
     const base = [collection(db, "items"), orderBy("ts", "desc")];
-    const snap = await getDocs(cursor ? query(...base, startAfter(cursor), limit(40)) : query(...base, limit(40)));
-    done = snap.size < 40;
+    const snap = await getDocs(cursor ? query(...base, startAfter(cursor), limit(60)) : query(...base, limit(60)));
+    done = snap.size < 60;
     if (snap.size) cursor = snap.docs[snap.docs.length - 1];
     const got = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    if (reset) items = got; else { const ids = new Set(items.map((i) => i.id)); items = items.concat(got.filter((g) => !ids.has(g.id))); }
-    save("cache", items.slice(0, 120));
+    if (reset) { const ids = new Set(got.map((g) => g.id)); items = got.concat(items.filter((i) => !ids.has(i.id) && Date.now() - i.ts < 7 * 864e5)); }
+    else { const ids = new Set(items.map((i) => i.id)); items = items.concat(got.filter((g) => !ids.has(g.id))); }
+    cleanImages();
+    save("cache", items.slice(0, 150));
   } catch (e) { console.warn(e); }
   busy = false;
 }
+// a picture shared by many articles of a site is a logo/placeholder, not a real photo
+function cleanImages() { const n = {}; items.forEach((i) => i.image && (n[i.image] = (n[i.image] || 0) + 1)); items.forEach((i) => { if (i.image && n[i.image] >= 3) i.image = null; }); }
 let SOURCES = load("sources", null);
 async function fetchSources() { try { const s = await getDocs(query(collection(db, "meta"), limit(5))); const d = s.docs.find((x) => x.id === "sources"); if (d) { SOURCES = d.data(); save("sources", SOURCES); } } catch (e) { console.warn(e); } }
 async function fetchStories() {
