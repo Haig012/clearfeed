@@ -140,10 +140,14 @@ async function fetchStories() {
 /* ---------------- ranking ---------------- */
 const textOf = (i) => (i.title + " " + (i.summary || "")).toLowerCase();
 // Hebrew mode: everything in Hebrew, except world news which may be in English
+const normSrc = (s) => String(s).toLowerCase().replace(/וידאו|video|english|news/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+function isMuted(src) { const a = normSrc(src); if (!a) return !!S.muteSrc[src]; return Object.keys(S.muteSrc).some((m) => { const b = normSrc(m); return b && (a.startsWith(b) || b.startsWith(a)); }); }
+// apply a block/mute immediately to everything already on screen
+function applyFilters() { $$("#list [data-id]").forEach((el) => { const i = findItem(el.dataset.id); if (i && !visible(i)) { const sec = el.closest(".sec"); el.remove(); if (sec && !sec.querySelector("[data-id]")) sec.remove(); } }); seq = seq.filter(visible); renderStories(); renderDrawer(); }
 const langOk = (x) => S.lang !== "he" || x.lang === "he" || x.topic === "world";
 function visible(i) {
   if (S.hidden[i.id] || !langOk(i) || !(i.image || i.fb)) return false; // no photo → not shown (the fetcher fills photos in within minutes)
-  if (S.muteTopic[i.topic] > Date.now() || S.muteSrc[i.source]) return false;
+  if (S.muteTopic[i.topic] > Date.now() || isMuted(i.source)) return false;
   const h = textOf(i);
   if (S.neg.some((k) => k && h.includes(k.toLowerCase()))) return false;
   if (topic !== "all" && i.topic !== topic) return false;
@@ -271,7 +275,7 @@ async function more() {
 
 /* ---------------- stories tray ---------------- */
 function storyGroups() {
-  const s = stories.filter((x) => !S.muteSrc[x.source] && langOk(x) && !S.neg.some((k) => k && x.title.toLowerCase().includes(k.toLowerCase())));
+  const s = stories.filter((x) => !isMuted(x.source) && langOk(x) && !S.neg.some((k) => k && x.title.toLowerCase().includes(k.toLowerCase())));
   const g = new Map(); for (const x of s) { if (!g.has(x.source)) g.set(x.source, []); g.get(x.source).push(x); }
   return [...g.values()].map((a) => a.sort((p, q) => q.ts - p.ts))
     .sort((a, b) => (a.every((x) => S.seen[x.id]) - b.every((x) => S.seen[x.id])) || b[0].ts - a[0].ts);
@@ -336,7 +340,7 @@ $("#q").oninput = (e) => { qstr = e.target.value.trim(); render(); renderStories
 
 /* ---------------- sheets ---------------- */
 function openSheet(html) { $("#sheet").innerHTML = `<div class="handle"></div>` + html; $("#sheetWrap").hidden = false; }
-function closeSheet() { $("#sheetWrap").hidden = true; }
+function closeSheet() { const was = !$("#sheetWrap").hidden; $("#sheetWrap").hidden = true; if (was && view === "home") applyFilters(); }
 $("#sheetScrim").onclick = () => { closeSheet(); if (view === "home") { render(); renderStories(); } };
 let sheetY = 0;
 $("#sheet").addEventListener("touchstart", (e) => { sheetY = e.touches[0].clientY; }, { passive: true });
@@ -380,11 +384,11 @@ $("#sheet").addEventListener("click", async (e) => {
   if (a === "why") { const w = $("#whyText"); w.hidden = !w.hidden; return; }
   if (a === "block") { const b = $("#blockBox"); b.style.display = "flex"; $("#blockIn").focus(); return; }
   if (a === "blockGo") { const k = $("#blockIn").value.trim(); if (k) { S.neg.push(k); save("neg", S.neg); pushPrefs(); toast(`${L().blocked}: ${k}`); } }
-  if (a === "mute7") { S.muteTopic[i.topic] = Date.now() + 7 * 864e5; save("muteTopic", S.muteTopic); toast(L().mutedToast); }
-  if (a === "muteSrc") { S.muteSrc[i.source] = 1; save("muteSrc", S.muteSrc); toast(L().mutedToast.replace(/ ?(ל־)?7.*|for 7 days/, "")); }
+  if (a === "mute7") { S.muteTopic[i.topic] = Date.now() + 7 * 864e5; save("muteTopic", S.muteTopic); applyFilters(); toast(L().mutedToast); }
+  if (a === "muteSrc") { S.muteSrc[i.source] = 1; save("muteSrc", S.muteSrc); applyFilters(); toast(L().mutedToast.replace(/ ?(ל־)?7.*|for 7 days/, "")); }
   if (a === "save") { if (S.saved[id]) delete S.saved[id]; else S.saved[id] = i; save("saved", S.saved); }
   if (a === "share") { try { if (navigator.share) await navigator.share({ title: i.title, url: i.url }); else { await navigator.clipboard.writeText(i.url); toast(L().copied); } } catch {} }
-  if (a === "hide") { S.hidden[id] = 1; save("hidden", S.hidden); toast(L().hidden); }
+  if (a === "hide") { S.hidden[id] = 1; save("hidden", S.hidden); applyFilters(); toast(L().hidden); }
   closeSheet(); render(); renderStories();
 });
 
@@ -407,7 +411,7 @@ function openSettingsSheet(kind) {
   if (kind === "sources") {
     let list = SOURCES?.list;
     if (!list) { const m = new Map(); items.forEach((i) => m.set(i.source, { name: i.source, lang: i.lang, type: "rss" })); stories.forEach((x) => m.set(x.source, { name: x.source, lang: x.lang, type: "yt" })); list = [...m.values()]; }
-    const row = (x) => `<div class="drow srcrow"><div class="l" dir="auto">${x.type === "yt" ? I.play() : avatar(x.name, "s")}<span>${esc(x.name)}</span><span class="lg">${x.lang === "he" ? "עב" : "EN"}</span></div><button class="switch" role="switch" data-src="${esc(x.name)}" aria-checked="${!S.muteSrc[x.name]}"><i></i></button></div>`;
+    const row = (x) => `<div class="drow srcrow"><div class="l" dir="auto">${x.type === "yt" ? I.play() : avatar(x.name, "s")}<span>${esc(x.name)}</span><span class="lg">${x.lang === "he" ? "עב" : "EN"}</span></div><button class="switch" role="switch" data-src="${esc(x.name)}" aria-checked="${!isMuted(x.name)}"><i></i></button></div>`;
     const sortL = (a, b) => (a.lang === S.lang ? -1 : 0) - (b.lang === S.lang ? -1 : 0) || a.name.localeCompare(b.name);
     const rss = list.filter((x) => x.type !== "yt").sort(sortL), yt = list.filter((x) => x.type === "yt").sort(sortL);
     openSheet(`<div class="sh">${esc(L().sources)}</div><div class="ssub">${esc(L().sourcesS)}</div>
@@ -422,7 +426,7 @@ function openSettingsSheet(kind) {
 $("#sheet").addEventListener("click", async (e) => {
   if (e.target.closest("[data-close]")) { closeSheet(); render(); renderStories(); return; }
   const sw = e.target.closest("[data-src]");
-  if (sw) { const n = sw.dataset.src; if (S.muteSrc[n]) delete S.muteSrc[n]; else S.muteSrc[n] = 1; save("muteSrc", S.muteSrc); sw.setAttribute("aria-checked", !S.muteSrc[n]); return; }
+  if (sw) { const n = sw.dataset.src; if (S.muteSrc[n]) delete S.muteSrc[n]; else S.muteSrc[n] = 1; save("muteSrc", S.muteSrc); $$("#sheet [data-src]").forEach((b) => b.setAttribute("aria-checked", !isMuted(b.dataset.src))); applyFilters(); if (!S.muteSrc[n]) render(); return; }
   const kw = e.target.closest("[data-kw]");
   if (kw) { const k = kw.dataset.kw, inp = $(`#${k}In`), v = inp.value.trim(); if (v) { S[k].push(v); save(k, S[k]); if (k === "neg") pushPrefs(); render(); renderStories(); openSettingsSheet("filters"); } return; }
   const rm = e.target.closest("[data-rm]");
@@ -605,6 +609,16 @@ async function refreshAll() {
   await Promise.all([fetchPage(true), fetchStories()]);
   render(); renderStories(); window.scrollTo({ top: 0 });
 }
+
+/* ---------------- auto-update ---------------- */
+const APP_V = "2026-11-24c";
+async function checkUpdate() {
+  try { const r = await fetch("/version.json?t=" + Date.now(), { cache: "no-store" }); const v = (await r.json()).v;
+    if (v && v !== APP_V && !sessionStorage.getItem("cf_upd_" + v)) { sessionStorage.setItem("cf_upd_" + v, 1); const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); for (const k of await caches.keys()) await caches.delete(k); location.reload(); }
+  } catch {}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+setInterval(checkUpdate, 5 * 60e3); checkUpdate();
 
 /* ---------------- boot ---------------- */
 const learnCtx = { load, save, lang: () => S.lang, toast, icon: (n) => (I[n] ? I[n]() : ""), refresh: () => { renderChrome(); if (view === "learn") render(); } };
