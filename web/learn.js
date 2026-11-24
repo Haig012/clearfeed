@@ -180,7 +180,7 @@ function drawStep() {
   const body = step[(he ? 1 : 4) + lv], term = step[he ? 7 : 8];
   const tp = LTOPICS[lesson.topic];
   o.className = "lplayer";
-  o.innerHTML = `<div class="ltop"><button class="lx" data-x aria-label="close">${ctx.icon("close")}</button><div class="lprog">${lesson.steps.map((_, k) => `<span class="${k <= i ? "on" : ""}"></span>`).join("")}<span></span></div></div>
+  o.innerHTML = `<div class="ltop"><button class="lx" data-x aria-label="close">${ctx.icon("close")}</button><div class="lprog">${lesson.steps.map((_, k) => `<span class="${k <= i ? "on" : ""}"></span>`).join("")}</div></div>
     <div class="lhead"><div class="lpill">${esc(txt(tp).toUpperCase())} · ${t().min(lesson.min)}</div><div class="ltt" dir="auto">${esc(txt(lesson.title))}</div></div>
     <div class="lscene" key="${i}">${scene(step[0])}</div>
     <div class="lpipw a-bob">${pip("think", 84)}</div>

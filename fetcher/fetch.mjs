@@ -125,7 +125,7 @@ async function main() {
 
   let fresh = []; const seenSrc = new Map();
   for (const s of SRC.rss) {
-    seenSrc.set(s.name, { name: s.name, lang: s.lang, type: "rss" });
+    seenSrc.set("rss:" + s.name, { name: s.name, lang: s.lang, type: "rss" });
     try { const it = await readRss(s); log("OK", s.name, s.topic, it.length); fresh.push(...it); } catch (e) { log("FAIL", s.name, s.url, e.message); }
   }
   const dedupUrl = new Set();
@@ -160,7 +160,7 @@ async function main() {
   // stories (only new videos are written; short/not-short results are cached in state)
   const sops = [];
   for (const s of SRC.youtube) {
-    seenSrc.set(s.name, { name: s.name, lang: s.lang, type: "yt" });
+    seenSrc.set("yt:" + s.name, { name: s.name, lang: s.lang, type: "yt" });
     try {
       const vids = await readShorts(s, state.yt); log("OK shorts", s.name, vids.length);
       for (const v of vids) sops.push((b) => b.set(db.collection("stories").doc(v.videoId), v, { merge: true }));
