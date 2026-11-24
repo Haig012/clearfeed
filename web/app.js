@@ -615,7 +615,7 @@ async function refreshAll() {
 }
 
 /* ---------------- auto-update ---------------- */
-const APP_V = "2026-11-24e";
+const APP_V = "2026-11-24f";
 async function checkUpdate() {
   try { const r = await fetch("/version.json?t=" + Date.now(), { cache: "no-store" }); const v = (await r.json()).v;
     if (v && v !== APP_V && !sessionStorage.getItem("cf_upd_" + v)) { sessionStorage.setItem("cf_upd_" + v, 1); const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); for (const k of await caches.keys()) await caches.delete(k); location.reload(); }
