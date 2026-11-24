@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getFirestore, collection, query, orderBy, limit, startAfter, getDocs, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { renderLearn, dueCount, initLearn } from "./learn.js?v=6";
-import { renderFacts } from "./facts.js?v=1";
+import { renderFacts } from "./facts.js?v=2";
 
 const CFG = {apiKey:"AIzaSyCzPn1qcA3LIbDjEdNYV2lRB5K6bZ7MwrI",authDomain:"clearfeed-hai.firebaseapp.com",projectId:"clearfeed-hai",storageBucket:"clearfeed-hai.firebasestorage.app",messagingSenderId:"589310998288",appId:"1:589310998288:web:2a7c2839043943fff89795"};
 const VAPID = "BEFanTHREbH8NGxXRSytSU00QY9ZALuN-nIFSMNhRaBXG4AcO0bsObR2K4UAiaoSJN7yecCVi2OeokN1b0Zc9Q0";
@@ -615,7 +615,7 @@ async function refreshAll() {
 }
 
 /* ---------------- auto-update ---------------- */
-const APP_V = "2026-11-24d";
+const APP_V = "2026-11-24e";
 async function checkUpdate() {
   try { const r = await fetch("/version.json?t=" + Date.now(), { cache: "no-store" }); const v = (await r.json()).v;
     if (v && v !== APP_V && !sessionStorage.getItem("cf_upd_" + v)) { sessionStorage.setItem("cf_upd_" + v, 1); const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); for (const k of await caches.keys()) await caches.delete(k); location.reload(); }

@@ -54,7 +54,7 @@ async function onThisDay() {
   }
   const page = `${d.getDate()} ב${HE_M[d.getMonth()]}`;
   const r = await j(`https://he.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&origin=*&prop=wikitext&page=${encodeURIComponent(page)}`);
-  const wt = r?.parse?.wikitext || ""; const sec = (wt.split(/==\s*אירועים\s*==/)[1] || "").split(/\n==[^=]/)[0];
+  const wt = r?.parse?.wikitext || ""; const sec = (wt.split(/==\s*אירועים[^=\n]*==/)[1] || "").split(/\n==[^=]/)[0];
   const evs = [];
   for (const line of sec.split("\n")) {
     if (!/^\*[^*]/.test(line)) continue;
@@ -79,13 +79,13 @@ async function featured() {
 let deck = [], pos = 0, building = null, obs = null, root = null;
 const hash = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 async function build() {
-  const cacheKey = "factsday_" + today() + "_" + lang();
+  const cacheKey = "factsday2_" + today() + "_" + lang();
   let day = ctx.load(cacheKey, null);
   if (!day) {
     const [cur, otd, tfa] = await Promise.all([curatedDeck(), onThisDay(), featured()]);
     day = { cur, otd, tfa }; ctx.save(cacheKey, day);
     // forget older days
-    try { Object.keys(localStorage).filter((k) => k.startsWith("cf_factsday_") && !k.endsWith(today() + "_" + lang())).forEach((k) => localStorage.removeItem(k)); } catch {}
+    try { Object.keys(localStorage).filter((k) => k.startsWith("cf_factsday") && !k.endsWith(today() + "_" + lang())).forEach((k) => localStorage.removeItem(k)); } catch {}
   }
   const s = st(), seed = hash(today());
   const w = (f) => (s.tags[f.tag] || 0);
