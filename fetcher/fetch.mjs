@@ -50,7 +50,7 @@ function keywords(title, lang) {
   if (lang === "en") { const proper = clean.filter((w, k) => k > 0 && /^[A-Z]/.test(w)); if (proper.length) return [...new Set([...proper, ...clean])].slice(0, 5); }
   return [...clean].sort((a, b) => b.length - a.length).slice(0, 5);
 }
-const BADPAGE = /flag|coat[_ ]of[_ ]arms|emblem|logo|seal[_ ]of|map|locator|\.svg/i;
+const BADPAGE = /flag|coat[_ ]of[_ ]arms|emblem|logo|לוגו|סמל|seal[_ ]of|map|מפה|locator|\.svg|\.png|\.gif/i;
 // exact-title lookup: only names/places/things that literally appear in the headline (person, city, team, company…)
 const HEPRE1 = /^[והבלמשכ](?=[\u05D0-\u05EA]{3,})/, HEPRE2 = /^(?:וכש|[ושכ][הבלמ]|מה)(?=[\u05D0-\u05EA]{3,})/;
 async function wikiImage(title, lang) {
@@ -103,6 +103,28 @@ async function entities(qs) {
   }
   return null;
 }
+const THEMES = {
+  police: [["Israel Police car", "police officers street"], ["משטרה", "שוטר", "שוטרים", "נעצר", "נעצרו", "חשוד", "חשודים", "כתב אישום", "רצח", "נרצח", "נרצחו", "ירי", "פשע", "עבריינ", "חקירה", "police", "arrested", "murder", "shooting", "suspect"]],
+  court: [["Supreme Court of Israel building", "courtroom interior", "judge gavel"], ["בית המשפט", "בית משפט", "שופט", "שופטת", "גזר הדין", "גזר דין", "הורשע", "הורשעו", "מאסר", "עתירה", "בג\"ץ", "פרקליטות", "court", "judge", "sentenced", "convicted", "trial"]],
+  military: [["Israel Defense Forces soldiers", "IDF Merkava tank", "military helicopter"], ["צה\"ל", "חיילים", "חייל", "לוחמים", "מלחמה", "תקיפה", "טיל", "רקטות", "יירוט", "חמאס", "חיזבאללה", "עזה", "לבנון", "חוסל", "IDF", "army", "military", "missile", "airstrike", "troops", "war"]],
+  health: [["hospital corridor", "doctor stethoscope", "operating room surgeons"], ["בית חולים", "רופא", "רופאים", "מטופל", "מחלה", "בריאות", "חולים", "אשפוז", "נפש", "hospital", "doctor", "patients", "health", "disease"]],
+  weather: [["rain storm city street", "thunderstorm clouds", "snow Jerusalem"], ["גשם", "סערה", "מזג האוויר", "שלג", "שרב", "הצפות", "weather", "storm", "rain", "heatwave", "flood"]],
+  traffic: [["highway traffic Israel", "Ayalon Highway", "Israel Railways train"], ["תאונה", "תאונת", "כביש", "נהג", "רכב", "פקקים", "תחבורה", "רכבת", "accident", "traffic", "highway", "train"]],
+  fire: [["firefighters fire hose", "forest fire smoke"], ["שריפה", "כבאים", "כבאות", "שרפה", "fire", "firefighters", "blaze"]],
+  protest: [["protest crowd Tel Aviv", "demonstration signs crowd"], ["הפגנה", "מפגינים", "מחאה", "protest", "demonstrators", "rally"]],
+  school: [["classroom students", "university lecture hall"], ["תלמידים", "בית ספר", "מורים", "חינוך", "סטודנטים", "אוניברסיט", "school", "students", "teachers", "education", "university"]],
+  music: [["concert stage lights crowd", "singer microphone stage"], ["זמר", "זמרת", "להקה", "להקת", "הופעה", "שיר", "אלבום", "מוזיקה", "פסטיבל", "להיט", "singer", "band", "concert", "album", "music"]],
+  tv: [["television studio cameras", "film set camera crew"], ["ריאליטי", "טלוויזיה", "סדרה", "תוכנית", "שחקן", "שחקנית", "סלבס", "television", "series", "actor", "actress", "celebrity"]],
+  food: [["restaurant table food", "chef cooking kitchen", "market vegetables stall"], ["מסעדה", "מתכון", "אוכל", "שף", "בישול", "סופגניות", "restaurant", "recipe", "food", "chef"]],
+  family: [["family walking park", "parents with children", "couple holding hands"], ["זוגית", "הורים", "ילדים", "משפחה", "הורות", "זוג", "נשים", "family", "parents", "children", "couple", "women"]],
+  realestate: [["apartment buildings Tel Aviv", "construction crane building site"], ["דירה", "דירות", "נדל\"ן", "משכנתא", "שכירות", "בנייה", "קבלן", "אתר בנייה", "housing", "apartment", "real estate", "mortgage", "construction"]],
+  aviation: [["airplane takeoff", "Ben Gurion Airport terminal"], ["טיסה", "טיסות", "נמל התעופה", "נתב\"ג", "אל על", "מטוס", "flight", "airline", "airport", "plane"]],
+  energy: [["power plant", "solar panels field", "gas platform sea"], ["חשמל", "אנרגיה", "גז", "דלק", "energy", "electricity", "oil", "gas"]],
+  history: [["World War II soldiers archive photo", "old black and white street photo"], ["מלחמת העולם", "היסטוריה", "שואה", "הנאצים", "history", "world war", "holocaust"]],
+  religion: [["Western Wall prayer", "synagogue interior", "yeshiva students"], ["הרב ", "חרדים", "חרדי", "ישיבה", "דתי", "בית כנסת", "rabbi", "religious", "synagogue"]],
+  tourism: [["beach tourists", "hotel pool resort"], ["חופש", "תיירות", "תיירים", "מלון", "חופשה", "חוף", "tourism", "tourists", "hotel", "vacation", "beach"]],
+};
+const themeOf = (c) => { const t = (c.title + " " + (c.summary || "").slice(0, 160)).toLowerCase(); let best = null, bs = 0; for (const [k, [, w]] of Object.entries(THEMES)) { const n = w.reduce((a, x) => a + (t.includes(x.toLowerCase()) ? 1 : 0), 0); if (n > bs) { bs = n; best = k; } } return best; };
 const POOLQ = {
   israel: ["Jerusalem Old City", "Tel Aviv skyline", "Knesset building", "Haifa bay"],
   world: ["United Nations General Assembly hall", "city street crowd", "airport terminal travelers", "European Parliament"],
@@ -113,40 +135,41 @@ const POOLQ = {
   sports: ["football stadium crowd", "basketball game arena", "soccer match players", "tennis match"],
 };
 async function buildPool(state) {
-  if (state.pool && Date.now() - (state.poolTs || 0) < 7 * 864e5) return;
+  if (state.pool && state.poolV === 2 && Date.now() - (state.poolTs || 0) < 7 * 864e5) return;
   const pool = {};
-  for (const [tp, qs] of Object.entries(POOLQ)) {
+  const all = { ...POOLQ, ...Object.fromEntries(Object.entries(THEMES).map(([k, [q]]) => ["th_" + k, q])) };
+  for (const [tp, qs] of Object.entries(all)) {
     pool[tp] = [];
     for (const q of qs) {
       const j = await wjson(`https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=${encodeURIComponent(q + " filetype:bitmap")}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1000`);
       for (const pg of Object.values(j?.query?.pages || {})) { const ii = pg.imageinfo?.[0]; if (ii?.thumburl && ii.mime === "image/jpeg" && ii.width >= 900 && ii.height < ii.width * 1.1 && !BADPAGE.test(pg.title)) pool[tp].push(ii.thumburl); }
     }
-    pool[tp] = [...new Set(pool[tp])].slice(0, 40);
+    pool[tp] = [...new Set(pool[tp])].slice(0, 30);
     log("pool", tp, pool[tp].length);
   }
-  if (Object.values(pool).some((a) => a.length)) { state.pool = pool; state.poolTs = Date.now(); }
+  if (Object.values(pool).some((a) => a.length)) { state.pool = pool; state.poolTs = Date.now(); state.poolV = 2; }
 }
-const poolPick = (state, topic, key) => { const a = state.pool?.[topic]?.length ? state.pool[topic] : state.pool?.world || []; if (!a.length) return null; let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0; return a[Math.abs(h) % a.length]; };
+const poolPick = (state, topic, key, theme) => { const a = theme && state.pool?.["th_" + theme]?.length >= 3 ? state.pool["th_" + theme] : state.pool?.[topic]?.length ? state.pool[topic] : state.pool?.world || []; if (!a.length) return null; let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0; return a[Math.abs(h) % a.length]; };
 
 async function resolveImages(clusters, state) {
   state.badImg = state.badImg || {};
   // a photo reused by 3+ different stories is a logo/placeholder
   const cnt = {}; clusters.forEach((c) => c.image && (cnt[c.image] = (cnt[c.image] || 0) + 1));
   for (const [u, n] of Object.entries(cnt)) if (n >= 3) state.badImg[u] = 1;
-  clusters.forEach((c) => { if ((c.imgSrc === "wiki" || c.imgSrc === "pool") && c.imgV !== 5) { c.wikiTried = 0; c.redo = 1; } });
+  clusters.forEach((c) => { if ((c.imgSrc === "wiki" || c.imgSrc === "pool") && c.imgV !== 6) { c.wikiTried = 0; c.redo = 1; } });
   const need = clusters.filter((c) => isBadImg(c.image, state) || c.redo || (c.imgSrc === "pool" && !c.wikiTried)).sort((a, b) => b.ts - a.ts);
-  const work = need.slice(0, 220); let og = 0, alt = 0, wiki = 0, pool = 0;
+  const work = need.slice(0, 260); let og = 0, alt = 0, wiki = 0, pool = 0;
   await pmap(work, 5, async (c) => {
     const old = c.image; let img = null, src = null;
     if (!c.ogTried) { c.ogTried = 1; const o = await ogImage(c.url); if (o && !isBadImg(o, state) && !(cnt[o] >= 2)) { img = o; src = "og"; og++; } }
     if (!img) for (const a of c.alt || []) { const o = await ogImage(a.url); if (o && !isBadImg(o, state)) { img = o; src = "alt"; alt++; break; } }
-    if (!img && !c.wikiTried) { const w = await wikiImage(c.title, c.lang); if (w !== undefined) { c.wikiTried = 1; c.imgV = 5; } if (w) { img = w; src = "wiki"; wiki++; } }
-    if (!img && (isBadImg(old, state) || c.redo)) { img = poolPick(state, c.topic, c.id); src = "pool"; if (img) pool++; }
+    if (!img && !c.wikiTried) { const w = await wikiImage(c.title, c.lang); if (w !== undefined) { c.wikiTried = 1; c.imgV = 6; } if (w) { img = w; src = "wiki"; wiki++; } }
+    if (!img && (isBadImg(old, state) || c.redo || old === undefined || c.imgSrc === "pool")) { img = poolPick(state, c.topic, c.id, themeOf(c)); src = "pool"; if (img) pool++; }
     delete c.redo;
     if (img && img !== old) { c.image = img; c.imgSrc = src; c._dirty = true; }
   });
   // every item also carries a backup photo in case its own image fails to load in the browser
-  for (const c of clusters) { const fb = poolPick(state, c.topic, c.id + "fb"); if (fb && c.fb !== fb) { c.fb = fb; c._dirty = true; } }
+  for (const c of clusters) { const fb = poolPick(state, c.topic, c.id + "fb", themeOf(c)); if (fb && c.fb !== fb) { c.fb = fb; c._dirty = true; } }
   log("images", { need: need.length, og, alt, wiki, pool });
 }
 
