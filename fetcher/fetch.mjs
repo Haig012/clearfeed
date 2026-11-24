@@ -52,7 +52,7 @@ function keywords(title, lang) {
 }
 const BADPAGE = /flag|coat[_ ]of[_ ]arms|emblem|logo|seal[_ ]of|map|locator|\.svg/i;
 // exact-title lookup: only names/places/things that literally appear in the headline (person, city, team, company…)
-const HEPRE2 = /^(?:[והבלמשכ]|[וש][הבלמ]|וכש|מה|שב|של)(?=[א-ת]{3,})/;
+const HEPRE1 = /^[והבלמשכ](?=[\u05D0-\u05EA]{3,})/, HEPRE2 = /^(?:וכש|[ושכ][הבלמ]|מה)(?=[\u05D0-\u05EA]{3,})/;
 async function wikiImage(title, lang) {
   const raw = title.replace(/[“”"״'`:,.;!?()\[\]|–—]/g, " ").replace(/\s-\s/g, " ").split(/\s+/).filter(Boolean);
   const vars = (w) => (lang === "he" ? [...new Set([w.replace(HEPRE1, ""), w.replace(HEPRE2, ""), w])] : [w]);
