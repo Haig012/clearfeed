@@ -1,11 +1,18 @@
 name: fetch
+# Public repo: one long job keeps fetching every 10 minutes for ~5.7 hours, then starts its own successor,
+# so news arrives on time instead of whenever GitHub gets around to the schedule.
+# Private repo: a single fetch per trigger (to stay inside the free minutes).
 on:
-  schedule: [{cron: "*/10 * * * *"}]
+  schedule: [{cron: "17 * * * *"}]   # safety net (hourly): restarts the chain if it ever stops
   workflow_dispatch:
 concurrency: fetch
+permissions:
+  actions: write
+  contents: read
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,11 +21,26 @@ jobs:
       - name: Restore state
         uses: actions/cache/restore@v4
         with: {path: .state, key: "state-${{ github.run_id }}", restore-keys: "state-"}
-      - run: node fetcher/fetch.mjs
+      - name: Fetch loop
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           STATE_FILE: .state/state.json
+          LOOP: ${{ github.event.repository.private == false && 'yes' || 'no' }}
+        run: |
+          end=$(( $(date +%s) + 340*60 ))
+          while :; do
+            start=$(date +%s)
+            node fetcher/fetch.mjs || echo "fetch failed, will retry next round"
+            [ "$LOOP" = "yes" ] || break
+            next=$(( start + 600 ))
+            [ $next -ge $end ] && break
+            sleep $(( next - $(date +%s) > 0 ? next - $(date +%s) : 0 ))
+          done
       - name: Save state
         if: always()
         uses: actions/cache/save@v4
         with: {path: .state, key: "state-${{ github.run_id }}"}
+      - name: Start next round
+        if: github.event.repository.private == false
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh workflow run fetch.yml --ref main -R ${{ github.repository }}
