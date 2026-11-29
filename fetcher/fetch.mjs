@@ -232,6 +232,7 @@ function classify(f, src) {
   if (!src.general) return src.topic;
   const t = (f.title + " " + (f.summary || "").slice(0, 120)).toLowerCase(); let best = null, bs = 0;
   for (const [tp, words] of Object.entries(SRC.topicWords || {})) { const n = words.reduce((a, w) => a + (t.includes(w.toLowerCase()) ? 1 : 0), 0); if (n > bs) { bs = n; best = tp; } }
+  if (best && best !== "israel" && (SRC.topicWords.israel || []).some((w) => t.includes(w)) && src.topic === "israel") return "israel";
   return best || src.topic;
 }
 const HEPRE = /^[והבלמשכ](?=[\u05D0-\u05EA]{3,})/;
@@ -266,16 +267,21 @@ async function main() {
   const dedupUrl = new Set();
   fresh = fresh.filter((x) => !byUrl.has(x.url) && x.ts > since && !dedupUrl.has(x.url) && dedupUrl.add(x.url)).sort((a, b) => b.ts - a.ts);
 
+  const DF = new Map(); const addDF = (set) => { for (const x of set) DF.set(x, (DF.get(x) || 0) + 1); };
+  clusters.forEach((c) => addDF(c._t));
   const newBreaking = [];
   for (const f of fresh) {
     const t = toks(f.title);
-    const hit = clusters.find((c) => c.lang === f.lang && jacc(c._t, t) >= 0.5);
+    // same story = rare words in common (weighted by how uncommon each word is), close in time
+    const near = (c) => Math.abs(c.ts - f.ts) < 20 * 3600e3;
+    const N = clusters.length + 1, idfScore = (c) => { let s = 0; for (const x of t) if (c._t.has(x)) s += Math.log(N / (DF.get(x) || 1)); return s; };
+    const hit = clusters.find((c) => c.lang === f.lang && (jacc(c._t, t) >= 0.5 || (near(c) && idfScore(c) >= 8.5)));
     if (hit) {
       if (hit.source !== f.source && !(hit.alt || []).some((a) => a.source === f.source)) {
         hit.alt = [...(hit.alt || []), { source: f.source, url: f.url }]; hit._dirty = true;
         if (!hit.image && f.image) hit.image = f.image;
       }
-    } else clusters.push({ id: id(f.url), ...f, alt: [], _t: t, _new: true, _dirty: true });
+    } else { clusters.push({ id: id(f.url), ...f, alt: [], _t: t, _new: true, _dirty: true }); addDF(t); }
   }
 
   await buildPool(state);
