@@ -156,16 +156,20 @@ function visible(i) {
   return true;
 }
 const IMP = load("imp", {}); let jitter = {};
+// new since your last refresh → top; already seen on screen → sinks hard; plenty of shuffle so every refresh looks different
+let lastVisit = load("lastVisit", 0), thisVisit = Date.now();
 function score(i) {
   const age = (Date.now() - i.ts) / 3600e3;
-  let s = (i.importance || 1) * 2 - age * 0.3 + (S.w.topic[i.topic] || 0) + (S.w.src[i.source] || 0);
+  let s = Math.min(6, (i.importance || 1)) * 1.2 - age * 0.25 + (S.w.topic[i.topic] || 0) + (S.w.src[i.source] || 0);
   if (S.pos.some((k) => k && textOf(i).includes(k.toLowerCase()))) s += 4;
   if (i.image) s += 0.5;
-  if (S.rated[i.id]) s -= 3;
-  s -= Math.min(4, (IMP[i.id] || 0) * 2.2); // already seen on screen → push down so each refresh shows new things
-  s += jitter[i.id] ?? (jitter[i.id] = Math.random() * 2.4);
+  if (S.rated[i.id]) s -= 4;
+  if (i.ts > lastVisit && lastVisit) s += 6;
+  const seen = IMP[i.id] || 0; if (seen) s -= 5 + seen * 3;
+  s += jitter[i.id] ?? (jitter[i.id] = Math.random() * 4);
   return s;
 }
+function markVisit() { lastVisit = thisVisit; thisVisit = Date.now(); save("lastVisit", lastVisit); }
 const impObs = new IntersectionObserver((en) => {
   for (const e of en) {
     const el = e.target;
@@ -610,12 +614,13 @@ addEventListener("touchend", async () => {
   ptr.classList.remove("spin"); ptr.classList.add("back"); ptrSet(0); refreshing = false;
 });
 async function refreshAll() {
+  markVisit();
   await Promise.all([fetchPage(true), fetchStories()]);
   render(); renderStories(); window.scrollTo({ top: 0 });
 }
 
 /* ---------------- auto-update ---------------- */
-const APP_V = "2026-11-24f";
+const APP_V = "2026-12-02a";
 async function checkUpdate() {
   try { const r = await fetch("/version.json?t=" + Date.now(), { cache: "no-store" }); const v = (await r.json()).v;
     if (v && v !== APP_V && !sessionStorage.getItem("cf_upd_" + v)) { sessionStorage.setItem("cf_upd_" + v, 1); const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); for (const k of await caches.keys()) await caches.delete(k); location.reload(); }
