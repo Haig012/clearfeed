@@ -287,9 +287,18 @@ async function main() {
   await buildPool(state);
   await resolveImages(clusters, state);
 
+  // "hot" words: rare-ish words that many different stories of the last 18h share (e.g. a name in the news)
+  const recentC = clusters.filter((c) => Date.now() - c.ts < 18 * 3600e3);
+  const hotDF = new Map(); recentC.forEach((c) => c._t.forEach((x) => x.length >= 4 && hotDF.set(x, (hotDF.get(x) || 0) + 1)));
+  const isHot = (x) => { const n = hotDF.get(x) || 0; return n >= 3 && n <= 25; };
+  for (const c of clusters) {
+    const hot = [...c._t].filter(isHot).length;
+    const imp = Math.min(10, 1 + (c.alt?.length || 0) * 2 + (isBreaking(c.title) ? 4 : 0) + Math.min(3, hot));
+    if (imp !== c.importance) { c.importance = imp; c._dirty = true; }
+  }
   const ops = [];
   for (const c of clusters.filter((c) => c._dirty)) {
-    const imp = Math.min(10, 1 + (c.alt?.length || 0) * 2 + (isBreaking(c.title) ? 4 : 0));
+    const imp = c.importance;
     const doc = { title: c.title, url: c.url, summary: c.summary || "", image: c.image || null, fb: c.fb || null, ts: c.ts, source: c.source, lang: c.lang, topic: c.topic, alt: c.alt || [], importance: imp, breaking: isBreaking(c.title) };
     Object.assign(c, doc);
     ops.push((b) => b.set(db.collection("items").doc(c.id), doc, { merge: true }));
@@ -297,6 +306,10 @@ async function main() {
   }
   await commitAll(ops);
   log("items written", ops.length);
+  // top stories of the last 30h → one small doc the app always reads, so big stories never get lost below newer ones
+  const top = clusters.filter((c) => Date.now() - c.ts < 30 * 3600e3 && (c.image || c.fb)).sort((a, b) => (b.importance - a.importance) || (b.ts - a.ts)).slice(0, 50)
+    .map((c) => ({ id: c.id, title: c.title, url: c.url, summary: (c.summary || "").slice(0, 220), image: c.image || null, fb: c.fb || null, ts: c.ts, source: c.source, lang: c.lang, topic: c.topic, alt: c.alt || [], importance: c.importance, breaking: !!c.breaking }));
+  await db.collection("meta").doc("top").set({ items: top, updated: Date.now() });
 
   // stories (only new videos are written; short/not-short results are cached in state)
   const sops = [];

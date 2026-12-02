@@ -134,6 +134,16 @@ async function fetchPage1(reset) {
 function cleanImages() { items.forEach((i) => { if (!i.image && i.fb) i.image = i.fb; }); }
 let SOURCES = load("sources", null);
 async function fetchSources() { try { const s = await getDocs(query(collection(db, "meta"), limit(5))); const d = s.docs.find((x) => x.id === "sources"); if (d) { SOURCES = d.data(); save("sources", SOURCES); } } catch (e) { console.warn(e); } }
+async function fetchTop() {
+  try { const s = await getDocs(query(collection(db, "meta"), limit(5))); const d = s.docs.find((x) => x.id === "top"); if (!d) return;
+    const top = (d.data().items || []).map((i) => (i.image || !i.fb ? i : { ...i, image: i.fb }));
+    const byId = new Map(items.map((i) => [i.id, i])); for (const t of top) byId.set(t.id, { ...(byId.get(t.id) || {}), ...t });
+    items = [...byId.values()].sort((a, b) => b.ts - a.ts);
+  } catch (e) { console.warn(e); }
+}
+// search looks back 3 days, not just what's loaded
+let deepLoaded = false;
+async function loadDeep() { if (deepLoaded) return; deepLoaded = true; let g = 0; while (!done && g++ < 15 && items.length && Date.now() - items[items.length - 1].ts < 72 * 3600e3) await fetchPage(false); }
 async function fetchStories() {
   try { const s = await getDocs(query(collection(db, "stories"), orderBy("ts", "desc"), limit(60))); stories = s.docs.map((d) => ({ id: d.id, ...d.data() })); save("scache", stories); } catch (e) { console.warn(e); }
 }
@@ -160,7 +170,8 @@ const IMP = load("imp", {}); let jitter = {};
 let lastVisit = load("lastVisit", 0), thisVisit = Date.now();
 function score(i) {
   const age = (Date.now() - i.ts) / 3600e3;
-  let s = Math.min(6, (i.importance || 1)) * 1.2 - age * 0.25 + (S.w.topic[i.topic] || 0) + (S.w.src[i.source] || 0);
+  const imp = Math.min(10, i.importance || 1);
+  let s = imp * 1.8 - age * (imp >= 5 ? 0.12 : 0.3) + (S.w.topic[i.topic] || 0) + (S.w.src[i.source] || 0);
   if (S.pos.some((k) => k && textOf(i).includes(k.toLowerCase()))) s += 4;
   if (i.image) s += 0.5;
   if (S.rated[i.id]) s -= 4;
@@ -344,7 +355,7 @@ function setView(v) { view = v; renderChrome(); render(); renderStories(); windo
 $("#dock").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) setView(b.dataset.v); });
 $("#chips").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (!b) return; topic = b.dataset.t; $$("#chips button").forEach((x) => x.classList.toggle("on", x === b)); b.scrollIntoView({ inline: "center", behavior: "smooth", block: "nearest" }); render(); window.scrollTo({ top: 0 }); });
 $("#searchBtn").onclick = () => { const b = $("#searchBar"); b.hidden = !b.hidden; if (!b.hidden) $("#q").focus(); else { qstr = ""; $("#q").value = ""; render(); renderStories(); } };
-$("#q").oninput = (e) => { qstr = e.target.value.trim(); render(); renderStories(); };
+let qT; $("#q").oninput = (e) => { qstr = e.target.value.trim(); render(); renderStories(); clearTimeout(qT); if (qstr && !deepLoaded) qT = setTimeout(async () => { await loadDeep(); if (qstr) render(); }, 300); };
 
 /* ---------------- sheets ---------------- */
 function openSheet(html) { $("#sheet").innerHTML = `<div class="handle"></div>` + html; $("#sheetWrap").hidden = false; }
@@ -615,12 +626,12 @@ addEventListener("touchend", async () => {
 });
 async function refreshAll() {
   markVisit();
-  await Promise.all([fetchPage(true), fetchStories()]);
+  await Promise.all([fetchPage(true), fetchStories()]); await fetchTop();
   render(); renderStories(); window.scrollTo({ top: 0 });
 }
 
 /* ---------------- auto-update ---------------- */
-const APP_V = "2026-12-02a";
+const APP_V = "2026-12-02b";
 async function checkUpdate() {
   try { const r = await fetch("/version.json?t=" + Date.now(), { cache: "no-store" }); const v = (await r.json()).v;
     if (v && v !== APP_V && !sessionStorage.getItem("cf_upd_" + v)) { sessionStorage.setItem("cf_upd_" + v, 1); const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); for (const k of await caches.keys()) await caches.delete(k); location.reload(); }
@@ -636,5 +647,5 @@ initLearn(learnCtx);
 setTimeout(() => save("lastVisit", thisVisit), 8000); // next app open treats everything after now as new
 renderChrome(); render(); renderStories();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/firebase-messaging-sw.js").catch(() => {});
-(async () => { await Promise.all([fetchPage(true), fetchStories(), fetchSources()]); if (view === "home") render(); renderStories(); })();
-setInterval(async () => { if (!document.hidden && view === "home" && scrollY < 50 && $("#sheetWrap").hidden && $("#viewer").hidden) { await Promise.all([fetchPage(true), fetchStories()]); render(); renderStories(); } }, 180000);
+(async () => { await Promise.all([fetchPage(true), fetchStories(), fetchSources()]); await fetchTop(); if (view === "home") render(); renderStories(); })();
+setInterval(async () => { if (!document.hidden && view === "home" && scrollY < 50 && $("#sheetWrap").hidden && $("#viewer").hidden) { await Promise.all([fetchPage(true), fetchStories()]); await fetchTop(); render(); renderStories(); } }, 180000);
