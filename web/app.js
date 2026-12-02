@@ -633,6 +633,7 @@ setInterval(checkUpdate, 5 * 60e3); checkUpdate();
 const factsCtx = { load, save, lang: () => S.lang, toast, openSheet, isActive: () => view === "facts", icon: (n, ...a) => (I[n] ? I[n](...a) : ""), saveItem: (o) => { S.saved[o.id] = o; save("saved", S.saved); } };
 const learnCtx = { load, save, lang: () => S.lang, toast, icon: (n) => (I[n] ? I[n]() : ""), refresh: () => { renderChrome(); if (view === "learn") render(); } };
 initLearn(learnCtx);
+setTimeout(() => save("lastVisit", thisVisit), 8000); // next app open treats everything after now as new
 renderChrome(); render(); renderStories();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/firebase-messaging-sw.js").catch(() => {});
 (async () => { await Promise.all([fetchPage(true), fetchStories(), fetchSources()]); if (view === "home") render(); renderStories(); })();
